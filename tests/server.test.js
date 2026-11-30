@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { onRequest } from '../functions/api/analyze.js';
+import { onRequest, RATE_LIMIT, rateLimit, resetRateLimit } from '../functions/api/analyze.js';
 import { normalizeUrls } from '../server/linkReputation.js';
 import { normalizeAnalysis } from '../src/lib/api.js';
 import { analyzeLocally } from '../src/lib/rules.js';
@@ -69,6 +69,31 @@ test('clean lookup is "none", failed lookup is "unverified", neither is safe', a
   const broken = await run((url) => (url.includes('urlhaus') ? new Response('', { status: 500 }) : Response.json({})));
   assert.equal(broken.osint.status, 'unverified');
   assert.equal(broken.risk_level, 'unknown');
+});
+
+test('rate limit: 20 requests per minute per cf-connecting-ip, then 429 rate_limited', async () => {
+  resetRateLimit();
+  const from = (ip) => post(message('xin chào'), {}, { 'content-type': 'application/json', 'cf-connecting-ip': ip });
+  for (let i = 0; i < RATE_LIMIT.max; i += 1) assert.equal((await from('203.0.113.7')).status, 200, `request ${i + 1}`);
+  const blocked = await from('203.0.113.7');
+  assert.equal(blocked.status, 429);
+  assert.deepEqual(await blocked.json(), { error: 'rate_limited' });
+  assert.ok(Number(blocked.headers.get('retry-after')) >= 1);
+  assert.equal(blocked.headers.get('cache-control'), 'no-store');
+  // Other IPs and requests without the header (local dev server) are not affected.
+  assert.equal((await from('198.51.100.1')).status, 200);
+  assert.equal((await post(message('xin chào'))).status, 200);
+  resetRateLimit();
+});
+
+test('rate limit window resets after one minute', () => {
+  resetRateLimit();
+  const t0 = 1_000_000;
+  for (let i = 0; i < RATE_LIMIT.max; i += 1) assert.equal(rateLimit('ip', t0 + i).limited, false);
+  assert.equal(rateLimit('ip', t0 + 59_999).limited, true);
+  assert.equal(rateLimit('ip', t0 + 60_000).limited, false);
+  assert.equal(rateLimit(null, t0).limited, false);
+  resetRateLimit();
 });
 
 test('rules from the backend source bundle', () => {

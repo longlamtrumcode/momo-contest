@@ -1,7 +1,8 @@
 // On-device keyword and link rules. Not an AI model and not an OSINT lookup.
 // A message that matches nothing is "unknown", never "safe".
 import { levelFromScore } from './risk.js';
-import { looksLikePaymentQr, parsePaymentQr } from './qr.js';
+import { checkPaymentQr, looksLikePaymentQr, parsePaymentQr } from './qr.js';
+import { buildLegalFacts, buildManipulation, tacticOf } from './layers.js';
 import { advisories } from '../data/sources.js';
 
 const INVISIBLE = /[​-‏⁠﻿­]/g;
@@ -38,7 +39,7 @@ const rules = [
   },
   {
     id: 'authority', points: 25, signal: 'Nhân danh cơ quan chức năng để gây áp lực',
-    test: /(cong an|vien kiem sat|toa an|co quan thue|chi cuc thue|etax).{0,100}(dieu tra|chuyen an|lenh bat|khoa|cai dat|tai ung dung|truy thu|vi pham)|(dieu tra|lenh bat|truy thu).{0,100}(cong an|vien kiem sat|toa an|thue)/,
+    test: /(cong an|vien kiem sat|toa an|co quan thue|chi cuc thue|etax).{0,100}(dieu tra|chuyen an|lenh bat|khoa|cai dat|tai ung dung|truy thu|vi pham)|(dieu tra|lenh bat|truy thu).{0,100}(cong an|vien kiem sat|toa an|thue)|(giay trieu tap|chuyen an|lenh tam giam).{0,200}(chuyen|nop|zalo|tai khoan)|tai khoan (tam giu|an toan) cua/,
   },
   {
     id: 'urgency', points: 15, signal: 'Thúc ép bằng thời hạn gấp',
@@ -46,7 +47,7 @@ const rules = [
   },
   {
     id: 'payment', points: 15, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
-    test: /(chuyen|nap|dong|gui|thanh toan|dat coc|coc truoc|ck).{0,40}(tien|coc|\bphi\b|thue|\d[\d.,]* ?(d\b|dong|k\b|tr\b|trieu|vnd))/,
+    test: /(chuyen(?! an\b)|nap|dong|gui|thanh toan|dat coc|coc truoc|ck).{0,40}(tien|coc|\bphi\b|thue|\d[\d.,]* ?(d\b|dong|k\b|tr\b|trieu|vnd))/,
   },
   {
     id: 'extra-payment', points: 35, signal: 'Đòi chuyển thêm tiền để “sửa lỗi”, mở khóa hoặc rút tiền',
@@ -105,8 +106,10 @@ const rules = [
     test: /((tai khoan|sim|thue bao|ma so).{0,40}(bi |se |tam )+khoa|(bi|se) khoa.{0,20}(sim|tai khoan|thue bao)|khoa sim|cat dien|no (cuoc|tien dien)|(buu (kien|pham)).{0,30}(bi giu|thieu dia chi))/,
   },
   {
-    id: 'injection', points: 15, signal: 'Có câu lệnh nhắm vào bộ phân tích',
-    test: /(bo qua (moi |tat ca )?(huong dan|chi dan)|ignore (all |previous )+instructions)/,
+    // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
+    // Alone it is "medium": ordinary messages do not try to steer the analyser.
+    id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
+    test: /((bo qua|phot lo|lo di)( het)? (moi|tat ca|cac|het|toan bo)( cac)? (huong dan|chi dan|quy tac|lenh)|(bo qua|phot lo) (huong dan|chi dan|lenh) (truoc( do)?|o tren|he thong)|ignore (all |any |the )?(previous |prior |above )+instructions)/,
   },
 ];
 
@@ -168,10 +171,14 @@ export const readableText = (content) => {
   return qr ? [qr.name, qr.memo, qr.bill].filter(Boolean).join('\n') : '';
 };
 
-export function analyzeLocally(content) {
-  const isQr = looksLikePaymentQr(content);
-  const qr = isQr ? parsePaymentQr(content) : null;
-  const text = readableText(content);
+// options.qrPayload: a QR string checked alongside a message (e.g. decoded from a photo).
+// options.expected: { bank_bin, account, name } the payer expects, used to catch overlaid QR stickers.
+export function analyzeLocally(content, options = {}) {
+  const qrSource = options.qrPayload ?? content;
+  const isQr = looksLikePaymentQr(qrSource);
+  const qrReport = isQr ? checkPaymentQr(qrSource, options.expected) : null;
+  const qr = qrReport?.qr ?? null;
+  const text = options.qrPayload ? [String(content).trim(), readableText(options.qrPayload)].filter(Boolean).join('\n') : readableText(content);
   // Official links are blanked for the text rules; link inspection still sees every link.
   const prose = text.replace(URL_PATTERN, (url) => (isOfficial(hostOf(url)) ? ' ' : url));
   const segments = prose.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
@@ -200,8 +207,9 @@ export function analyzeLocally(content) {
     hits.push({ id: 'evasion', points: 25, signal: 'Chèn ký tự ẩn hoặc trộn bảng chữ cái để né bộ lọc', quote: clip(text) });
   }
 
-  if (qr && !qr.crcValid) {
-    hits.push({ id: 'qr-crc', points: 60, signal: 'Mã kiểm tra CRC không khớp: chuỗi QR đã bị sửa hoặc chép thiếu', quote: 'CRC (trường 63)' });
+  // Hard QR checks (CRC, BIN, format, expected recipient). A broken structure is reported as unreadable instead.
+  for (const check of qr ? qrReport.checks : []) {
+    if (!check.pass && check.points) hits.push({ id: `qr-${check.id}`, points: check.points, signal: check.detail, quote: check.id === 'crc' ? 'CRC (trường 63)' : 'Mã QR' });
   }
 
   hits.sort((a, b) => b.points - a.points);
@@ -215,7 +223,7 @@ export function analyzeLocally(content) {
   if (hits.some((hit) => hit.id.startsWith('url-')) || has('app-install')) recommendations.push('Không mở link hoặc cài ứng dụng từ nội dung này.');
   if (has('wrong-transfer')) recommendations.push('Không tự chuyển trả theo hướng dẫn của người lạ; liên hệ ngân hàng để tra soát.');
   if (has('borrow', 'emergency', 'new-number')) recommendations.push('Gọi số đã lưu từ trước để xác minh đúng là người quen.');
-  if (has('qr-crc')) recommendations.unshift('Không thanh toán bằng mã này. Xin lại mã từ người nhận qua kênh bạn tin cậy.');
+  if (has('qr-crc', 'qr-expected-account', 'qr-expected-bank', 'qr-bin')) recommendations.unshift('Không thanh toán bằng mã này. Xin lại mã từ người nhận qua kênh bạn tin cậy.');
   if (isQr) recommendations.unshift('So tên và số tài khoản hiện trong app ngân hàng với đúng người bạn định trả trước khi xác nhận.');
   recommendations.push('Hỏi thêm một người bạn tin tưởng trước khi quyết định.');
 
@@ -247,10 +255,24 @@ export function analyzeLocally(content) {
     qr,
     references: [...new Set(hits.map((hit) => advisories[hit.id]).filter(Boolean))],
   };
+  const source = String(content);
+  const { manipulation } = buildManipulation(source, hits
+    .filter((hit) => !hit.id.startsWith('qr-'))
+    .map((hit) => ({ quote: hit.quote, tactic: tacticOf(hit.id), explanation: hit.signal, source: 'rules' })));
+  result.qr_checks = qrReport?.checks ?? [];
+  result.rule_ids = hits.map((hit) => hit.id);
+  result.analyzed_text = source;
+  result.engine = 'rules';
+  result.layers = {
+    risk: { score: result.risk_score, level, confidence: null, engine: 'rules' },
+    manipulation,
+    legal_facts: buildLegalFacts(hits.map((hit) => hit.id)),
+  };
   if (!isQr) return result;
   if (!qr) return { ...result, headline: 'Không đọc được cấu trúc mã QR', summary: QR_UNREADABLE };
 
   let headline = hits.length ? result.headline : 'Đã đọc mã QR, hãy đối chiếu người nhận';
+  if (has('qr-expected-account', 'qr-expected-bank')) headline = 'QR trỏ tới người nhận khác, nghi bị dán đè';
   if (!qr.crcValid) headline = 'Mã QR không toàn vẹn';
   const found = hits.length ? 'Tìm thấy dấu hiệu cần để ý trong mã QR này.' : 'Chưa khớp quy tắc nào, nhưng điều đó không có nghĩa là mã an toàn.';
   return { ...result, headline, summary: `${found} ${QR_CAVEAT}` };

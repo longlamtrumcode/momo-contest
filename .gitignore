@@ -55,3 +55,4 @@ lerna-debug.log*
 # Wrangler cache and local secrets
 .wrangler/
 .dev.vars*
+eval/results/

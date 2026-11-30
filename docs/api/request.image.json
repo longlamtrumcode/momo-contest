@@ -1,0 +1,9 @@
+{
+  "input_type": "image",
+  "content": "Bạn ơi mình đang kẹt, cho mượn gấp 4.000.000đ nhé. Mình chuyển trả rồi đây, bill đây mà ngân hàng báo treo, bạn chuyển giúp 500.000đ phí mở khóa là nhận được.",
+  "image": {
+    "media_type": "image/jpeg",
+    "data": "<base64, tối đa ~4 MB, cạnh dài ≤ 1568px>"
+  },
+  "source": "web"
+}

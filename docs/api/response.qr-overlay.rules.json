@@ -1,0 +1,227 @@
+{
+  "risk_level": "critical",
+  "risk_score": 100,
+  "confidence": null,
+  "category": "Quy tắc nội dung, VietQR và tra cứu link",
+  "headline": "QR trỏ tới người nhận khác, nghi bị dán đè",
+  "summary": "Tìm thấy dấu hiệu cần để ý trong mã QR này. CRC đúng chỉ cho thấy chuỗi không bị lỗi. Nó không xác nhận người nhận là ai, và không loại trừ mã bị dán đè.",
+  "evidence": [
+    {
+      "quote": "Mã QR",
+      "signal": "QR trỏ tới tài khoản 1903999988887, khác tài khoản người nhận bạn mong đợi (0011001234567). Dấu hiệu QR bị dán đè.",
+      "points": 80
+    },
+    {
+      "quote": "Mã QR",
+      "signal": "QR thuộc Techcombank, khác ngân hàng mong đợi (BIN 970436).",
+      "points": 40
+    },
+    {
+      "quote": "Mã QR",
+      "signal": "Tên trong QR (NGUYEN VAN X) khác người nhận mong đợi (PHO DEMO).",
+      "points": 30
+    }
+  ],
+  "breakdown": {
+    "rules": 100,
+    "osint": null,
+    "behavior": null
+  },
+  "osint": {
+    "status": "not_run",
+    "detail": "Không có đường link nào để tra. Số điện thoại, số tài khoản và trang mạng xã hội không được tra cứu."
+  },
+  "recommendations": [
+    "So tên và số tài khoản hiện trong app ngân hàng với đúng người bạn định trả trước khi xác nhận.",
+    "Không thanh toán bằng mã này. Xin lại mã từ người nhận qua kênh bạn tin cậy.",
+    "Tự mở ứng dụng hoặc gọi số chính thức để xác minh, không dùng link hay số do người gửi cung cấp.",
+    "Hỏi thêm một người bạn tin tưởng trước khi quyết định."
+  ],
+  "questions": [
+    "Mình có thể gọi lại cho bạn qua số chính thức nào?",
+    "Vì sao việc này phải làm ngay, không thể chờ mình xác minh?",
+    "Thông tin này kiểm tra được ở đâu trong ứng dụng hoặc website chính thức?"
+  ],
+  "timeline": [],
+  "trusted_contact_message": "Mình vừa nhận được một nội dung đáng ngờ. Bạn xem giúp mình trước khi mình trả lời hoặc chuyển tiền nhé.",
+  "trace": [
+    {
+      "stage": "Guardrail",
+      "status": "Sạch",
+      "detail": "Bỏ 0 ký tự ẩn. Nội dung được bọc trong thẻ ngẫu nhiên và coi là dữ liệu.",
+      "ms": 11
+    },
+    {
+      "stage": "Quy tắc + VietQR",
+      "status": "3 tín hiệu",
+      "detail": "EMVCo TLV/CRC16/BIN: 10/13 đạt.",
+      "ms": 11
+    },
+    {
+      "stage": "Tra cứu link",
+      "status": "0 lượt khớp",
+      "detail": "Không có đường link nào để tra. Số điện thoại, số tài khoản và trang mạng xã hội không được tra cứu.",
+      "ms": 1
+    },
+    {
+      "stage": "Mô hình AI",
+      "status": "Không chạy",
+      "detail": "Chưa cấu hình ANTHROPIC_API_KEY.",
+      "ms": 0
+    },
+    {
+      "stage": "Hợp nhất 3 lớp",
+      "status": "0 câu · 3 sự thật",
+      "detail": "Điểm = max(quy tắc+link 100, AI —). Bỏ 0 trích dẫn không khớp nguyên văn.",
+      "ms": 0
+    }
+  ],
+  "qr": {
+    "crcValid": true,
+    "vietqr": true,
+    "bin": "970407",
+    "bank": "Techcombank",
+    "account": "1903999988887",
+    "service": "Chuyển đến số tài khoản",
+    "amount": "",
+    "currency": "VND",
+    "name": "NGUYEN VAN X",
+    "city": "HA NOI",
+    "bill": "",
+    "memo": "",
+    "reusable": true
+  },
+  "references": [],
+  "qr_checks": [
+    {
+      "id": "tlv",
+      "pass": true,
+      "detail": "Cấu trúc EMVCo TLV đọc được, trường 63 (CRC) nằm cuối.",
+      "points": 0
+    },
+    {
+      "id": "crc",
+      "pass": true,
+      "detail": "CRC-16/CCITT-FALSE khớp.",
+      "points": 0
+    },
+    {
+      "id": "vietqr",
+      "pass": true,
+      "detail": "Có GUID NAPAS A000000727, BIN và số tài khoản.",
+      "points": 0
+    },
+    {
+      "id": "bin",
+      "pass": true,
+      "detail": "BIN 970407 là Techcombank.",
+      "points": 0
+    },
+    {
+      "id": "account-format",
+      "pass": true,
+      "detail": "Số tài khoản/thẻ: 1903999988887.",
+      "points": 0
+    },
+    {
+      "id": "initiation",
+      "pass": true,
+      "detail": "Mã tĩnh (01 = 11).",
+      "points": 0
+    },
+    {
+      "id": "name-length",
+      "pass": true,
+      "detail": "Tên người nhận (trường 59) dài 12/25 ký tự.",
+      "points": 0
+    },
+    {
+      "id": "currency",
+      "pass": true,
+      "detail": "Mã tiền tệ 704 (704 = VND).",
+      "points": 0
+    },
+    {
+      "id": "country",
+      "pass": true,
+      "detail": "Mã quốc gia VN.",
+      "points": 0
+    },
+    {
+      "id": "amount",
+      "pass": true,
+      "detail": "Không cố định số tiền.",
+      "points": 0
+    },
+    {
+      "id": "expected-account",
+      "pass": false,
+      "detail": "QR trỏ tới tài khoản 1903999988887, khác tài khoản người nhận bạn mong đợi (0011001234567). Dấu hiệu QR bị dán đè.",
+      "points": 80
+    },
+    {
+      "id": "expected-bank",
+      "pass": false,
+      "detail": "QR thuộc Techcombank, khác ngân hàng mong đợi (BIN 970436).",
+      "points": 40
+    },
+    {
+      "id": "expected-name",
+      "pass": false,
+      "detail": "Tên trong QR (NGUYEN VAN X) khác người nhận mong đợi (PHO DEMO).",
+      "points": 30
+    }
+  ],
+  "rule_ids": [
+    "qr-expected-account",
+    "qr-expected-bank",
+    "qr-expected-name"
+  ],
+  "analyzed_text": "Bảng thông tin thanh toán của Quán Phở Demo: Vietcombank, STK 0011001234567, chủ TK PHO DEMO. Mã QR dán trên bàn được quét ra chuỗi bên dưới.",
+  "engine": "rules",
+  "layers": {
+    "risk": {
+      "score": 100,
+      "level": "critical",
+      "confidence": null,
+      "engine": "rules"
+    },
+    "manipulation": [],
+    "legal_facts": [
+      {
+        "id": "blhs-174",
+        "statement": "Dùng thủ đoạn gian dối để chiếm đoạt tài sản trị giá từ 2.000.000 đồng trở lên có thể bị truy cứu trách nhiệm hình sự về Tội lừa đảo chiếm đoạt tài sản (Điều 174 Bộ luật Hình sự 2015, sửa đổi 2017).",
+        "source_title": "Bộ luật Hình sự 2015 (Luật số 100/2015/QH13), Điều 174",
+        "source_url": null,
+        "verified": false,
+        "why_relevant": ""
+      },
+      {
+        "id": "qr-overlay",
+        "statement": "Kẻ gian có thể dán đè mã QR của mình lên mã thanh toán của cửa hàng để chuyển hướng tiền. Trước khi xác nhận, đối chiếu tên và số tài khoản người nhận hiển thị trong app với thông tin cửa hàng.",
+        "source_title": "Khuyến cáo thanh toán QR (Phúc bổ sung link NHNN/NAPAS)",
+        "source_url": null,
+        "verified": false,
+        "why_relevant": ""
+      },
+      {
+        "id": "report-156-5656",
+        "statement": "Có thể phản ánh tin nhắn lừa đảo bằng cách soạn LD [số điện thoại phát tán] [nội dung] gửi 5656 hoặc 156, hoặc gọi tổng đài 156.",
+        "source_title": "Hệ thống phản ánh tin nhắn/cuộc gọi rác (nospam.vncert.vn)",
+        "source_url": "https://nospam.vncert.vn/",
+        "verified": true,
+        "why_relevant": ""
+      }
+    ]
+  },
+  "image_findings": [],
+  "guardrail": {
+    "injection_detected": false,
+    "patterns": [],
+    "invisible_chars_removed": 0,
+    "dropped_quotes": 0
+  },
+  "model": null,
+  "ai_error": null,
+  "latency_ms": 23
+}

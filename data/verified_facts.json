@@ -1,0 +1,146 @@
+{
+  "_readme": "Nguồn sự thật pháp lý cho lớp 3. Chỉ những mục ở đây mới được hiển thị; AI chỉ được chọn id, không được tự viết luật. verified=false nghĩa là nội dung chưa được đối chiếu link gốc: Phúc kiểm tra, điền source_url rồi đặt verified=true. triggers là id quy tắc (src/lib/rules.js), id kiểm tra QR (qr-*) hoặc phát hiện ảnh (image-*); '*' = luôn kèm theo.",
+  "updated": "2026-11-30",
+  "facts": [
+    {
+      "id": "blhs-174",
+      "statement": "Dùng thủ đoạn gian dối để chiếm đoạt tài sản trị giá từ 2.000.000 đồng trở lên có thể bị truy cứu trách nhiệm hình sự về Tội lừa đảo chiếm đoạt tài sản (Điều 174 Bộ luật Hình sự 2015, sửa đổi 2017).",
+      "source_title": "Bộ luật Hình sự 2015 (Luật số 100/2015/QH13), Điều 174",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "payment",
+        "extra-payment",
+        "advance-fee",
+        "fake-proof",
+        "borrow",
+        "emergency",
+        "new-number",
+        "task-job",
+        "investment",
+        "qr-expected-account"
+      ]
+    },
+    {
+      "id": "police-no-phone-transfer",
+      "statement": "Cơ quan Công an không làm việc, lấy lời khai hay yêu cầu chuyển tiền vào “tài khoản tạm giữ/xác minh” qua điện thoại, video call hoặc mạng xã hội. Việc mời làm việc được thực hiện bằng giấy mời/giấy triệu tập tại trụ sở.",
+      "source_title": "Khuyến cáo của Bộ Công an (Phúc bổ sung link bài cụ thể)",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "authority",
+        "secrecy"
+      ]
+    },
+    {
+      "id": "otp-never-requested",
+      "statement": "Ngân hàng và ví điện tử không yêu cầu khách hàng đọc hay gửi mã OTP, mật khẩu qua điện thoại, tin nhắn hoặc đường link. OTP chỉ dùng để chính chủ xác nhận giao dịch do mình thực hiện.",
+      "source_title": "Khuyến cáo bảo mật của ngân hàng/ví (Phúc bổ sung link)",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "credentials",
+        "url-brand"
+      ]
+    },
+    {
+      "id": "mps-traffic-fine",
+      "statement": "Bộ Công an cảnh báo thủ đoạn giả danh cơ quan Công an gửi tin nhắn “phạt nguội” kèm đường link giả mạo để chiếm đoạt tài sản.",
+      "source_title": "Bộ Công an – Cảnh báo thủ đoạn giả danh cơ quan Công an gửi tin nhắn phạt nguội kèm đường link giả",
+      "source_url": "https://mps.gov.vn/bai-viet/canh-bao-thu-doan-gia-danh-co-quan-cong-an-gui-tin-nhan-phat-nguoi-kem-duong-link-gia-mao-de-lua-dao-chiem-doat-tai-san-1788945012",
+      "verified": true,
+      "triggers": [
+        "traffic-fine"
+      ]
+    },
+    {
+      "id": "mps-wrong-transfer",
+      "statement": "Khi nhận được tiền “chuyển nhầm”, không tự chuyển trả theo yêu cầu của người lạ; liên hệ ngân hàng để tra soát và hoàn trả theo quy trình.",
+      "source_title": "Bộ Công an – Cảnh giác thủ đoạn lừa đảo và quy trình xử lý an toàn khi chuyển nhầm tiền",
+      "source_url": "https://www.mps.gov.vn/bai-viet/canh-giac-thu-doan-lua-dao-va-quy-trinh-xu-ly-an-toan-khi-chuyen-nham-tien-qua-tai-khoan-1770361075",
+      "verified": true,
+      "triggers": [
+        "wrong-transfer"
+      ]
+    },
+    {
+      "id": "mps-zalo-fake-proof",
+      "statement": "Kẻ gian mạo danh tài khoản Zalo/mạng xã hội của người quen và gửi ảnh giao dịch giả để thúc giục chuyển tiền. Cần gọi trực tiếp người quen qua số đã lưu để xác minh.",
+      "source_title": "Bộ Công an – Thủ đoạn mạo danh Zalo người quen để lừa đảo",
+      "source_url": "https://mps.gov.vn/bai-viet/phu-tho-canh-giac-thu-doan-dung-kich-ban-mao-danh-zalo-nguoi-quen-de-lua-dao-1788481818",
+      "verified": true,
+      "triggers": [
+        "borrow",
+        "fake-proof",
+        "new-number",
+        "image-fake-bill"
+      ]
+    },
+    {
+      "id": "mps-refund",
+      "statement": "Thủ đoạn mạo danh hoàn tiền/thu hồi sản phẩm lỗi khi mua hàng online, dẫn dụ quét QR, bấm link hoặc cài ứng dụng để chiếm đoạt tài sản.",
+      "source_title": "Bộ Công an – Xuất hiện thủ đoạn lừa đảo mới khi mua hàng online",
+      "source_url": "https://mps.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
+      "verified": true,
+      "triggers": [
+        "refund-scam",
+        "reward"
+      ]
+    },
+    {
+      "id": "vietqr-crc",
+      "statement": "Mã QR thanh toán theo chuẩn EMVCo/VietQR có trường 63 chứa CRC-16 (đa thức 0x1021, giá trị khởi tạo 0xFFFF) để phát hiện chuỗi bị sửa. CRC đúng không chứng minh người nhận là ai.",
+      "source_title": "EMVCo QR Code Specification / NAPAS VietQR",
+      "source_url": "https://www.emvco.com/emv-technologies/qr-codes/",
+      "verified": true,
+      "triggers": [
+        "qr-crc",
+        "qr-tlv"
+      ]
+    },
+    {
+      "id": "qr-overlay",
+      "statement": "Kẻ gian có thể dán đè mã QR của mình lên mã thanh toán của cửa hàng để chuyển hướng tiền. Trước khi xác nhận, đối chiếu tên và số tài khoản người nhận hiển thị trong app với thông tin cửa hàng.",
+      "source_title": "Khuyến cáo thanh toán QR (Phúc bổ sung link NHNN/NAPAS)",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "qr-expected-account",
+        "qr-expected-bank",
+        "qr-expected-name",
+        "qr-bin"
+      ]
+    },
+    {
+      "id": "apk-outside-store",
+      "statement": "Không cài ứng dụng hoặc file .apk từ đường link trong tin nhắn. Ứng dụng của cơ quan nhà nước và ngân hàng được phân phối qua kho ứng dụng chính thức.",
+      "source_title": "Khuyến cáo của Bộ Công an (Phúc bổ sung link)",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "app-install"
+      ]
+    },
+    {
+      "id": "task-job-scam",
+      "statement": "Lời mời “việc nhẹ lương cao”, làm nhiệm vụ nhận hoa hồng nhưng yêu cầu nạp tiền trước là thủ đoạn lừa đảo đã được cơ quan chức năng nhiều lần cảnh báo.",
+      "source_title": "Khuyến cáo của Bộ Công an (Phúc bổ sung link)",
+      "source_url": null,
+      "verified": false,
+      "triggers": [
+        "task-job",
+        "investment"
+      ]
+    },
+    {
+      "id": "report-156-5656",
+      "statement": "Có thể phản ánh tin nhắn lừa đảo bằng cách soạn LD [số điện thoại phát tán] [nội dung] gửi 5656 hoặc 156, hoặc gọi tổng đài 156.",
+      "source_title": "Hệ thống phản ánh tin nhắn/cuộc gọi rác (nospam.vncert.vn)",
+      "source_url": "https://nospam.vncert.vn/",
+      "verified": true,
+      "triggers": [
+        "*"
+      ]
+    }
+  ]
+}
