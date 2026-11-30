@@ -1,0 +1,51 @@
+{
+  "bundle_updated": "2026-11-30",
+  "notice": "Các pattern là heuristic để gợi ý người dùng kiểm tra; không phải căn cứ kết luận một người/tài khoản phạm tội.",
+  "patterns": [
+    {
+      "id": "authority_impersonation_urgent_link",
+      "title": "Giả danh cơ quan chức năng và thúc giục mở link",
+      "source_ids": ["mps_fake_official_link_warning"],
+      "text_signals": ["phạt nguội", "cơ quan công an", "nộp phạt ngay", "xử lý trong 24 giờ", "giảm phạt nếu nộp sớm"],
+      "behavior_signals": ["link lạ", "yêu cầu đăng nhập ngân hàng", "yêu cầu OTP/mật khẩu/thông tin thẻ"],
+      "risk_reason": "Mạo danh nguồn có thẩm quyền, tạo áp lực thời gian rồi hướng người dùng tới trang thu thập dữ liệu hoặc tiền.",
+      "safe_next_step": "Không mở link/nhập OTP; tự tra cứu bằng ứng dụng hoặc website chính thức đã biết."
+    },
+    {
+      "id": "fake_transfer_screenshot",
+      "title": "Dùng ảnh hoặc thông báo chuyển khoản làm bằng chứng",
+      "source_ids": ["mps_fake_transfer_proof_warning"],
+      "text_signals": ["đã chuyển khoản", "giao dịch bị lỗi", "chưa nhận được tiền", "chuyển lại để xác nhận", "kích hoạt nhận tiền"],
+      "behavior_signals": ["chỉ có ảnh chụp giao dịch", "yêu cầu chuyển thêm tiền/phí", "tài khoản gửi không khớp người giao dịch"],
+      "risk_reason": "Ảnh hoặc thông báo có thể bị làm giả; chúng không xác nhận giao dịch đã được ngân hàng ghi có.",
+      "safe_next_step": "Tự kiểm tra lịch sử giao dịch trong app ngân hàng người nhận hoặc liên hệ ngân hàng qua kênh chính thức."
+    },
+    {
+      "id": "fake_refund_qr_or_link",
+      "title": "Hoàn tiền/đổi trả giả kèm QR hoặc link",
+      "source_ids": ["mps_fake_refund_qr_warning"],
+      "text_signals": ["hoàn tiền", "nhận bồi thường", "xác minh đơn hàng", "tạo mã hoàn tiền", "thu hồi sản phẩm"],
+      "behavior_signals": ["QR/link không rõ nguồn", "yêu cầu đăng nhập ngân hàng", "yêu cầu OTP", "cài ứng dụng theo hướng dẫn qua điện thoại"],
+      "risk_reason": "Lợi dụng quy trình mua bán/hoàn tiền để dẫn tới trang giả, lộ thông tin hoặc cấp quyền thiết bị.",
+      "safe_next_step": "Mở app mua sắm chính thức để kiểm tra đơn; không cài app và không quét QR do người lạ gửi."
+    },
+    {
+      "id": "trusted_contact_impersonation",
+      "title": "Mạo danh người quen để xin/chuyển tiền",
+      "source_ids": ["mps_fake_transfer_proof_warning"],
+      "text_signals": ["mượn tiền gấp", "chuyển giúp", "đổi tài khoản nhận", "chuyển nhầm rồi"],
+      "behavior_signals": ["tài khoản mạng xã hội mới/khác thường", "thúc giục giữ bí mật", "ảnh/chứng từ thay cho xác minh trực tiếp"],
+      "risk_reason": "Kẻ gian có thể giả tài khoản người quen rồi dùng câu chuyện hợp lý để thúc đẩy giao dịch.",
+      "safe_next_step": "Gọi trực tiếp số đã lưu hoặc xác minh bằng một kênh khác trước khi chuyển tiền."
+    },
+    {
+      "id": "wrong_transfer_redirect",
+      "title": "Lấy cớ chuyển nhầm để yêu cầu hoàn tiền sang tài khoản khác",
+      "source_ids": ["mps_wrong_transfer_scam_warning"],
+      "text_signals": ["chuyển nhầm", "hoàn tiền ngay", "phí xác minh", "nhân viên thu hồi nợ"],
+      "behavior_signals": ["ép chuyển sang tài khoản do người lạ chỉ định", "đe dọa/gây áp lực", "đòi OTP/thông tin đăng nhập"],
+      "risk_reason": "Có thể dùng khoản tiền nhỏ hoặc câu chuyện chuyển nhầm để dụ chuyển tiếp hoặc tiết lộ thông tin.",
+      "safe_next_step": "Không tự chuyển trả theo hướng dẫn người lạ; liên hệ ngân hàng để tra soát."
+    }
+  ]
+}

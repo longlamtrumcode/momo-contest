@@ -75,6 +75,24 @@ test('demo score, level and explanation agree', () => {
   }
 });
 
+test('matching rules cite the official advisory', () => {
+  const urls = (content) => analyzeLocally(content).references.map((item) => item.url);
+  assert.match(urls('Bạn bị phạt nguội, truy cập link để nộp phạt trong 24 giờ.')[0], /phat-nguoi/);
+  assert.match(urls('Sản phẩm thuộc lô hàng lỗi, kết bạn Zalo để nhận bồi thường.')[0], /mua-hang-online/);
+  assert.match(urls('Em đã chuyển khoản mà giao dịch bị lỗi, anh làm theo hướng dẫn nhé.')[0], /zalo-nguoi-quen/);
+  assert.match(urls('Anh chuyển nhầm, em chuyển lại giúp anh.')[0], /chuyen-nham/);
+  assert.deepEqual(urls('xin chào'), []);
+  assert.deepEqual(urls('Mình đã chuyển khoản rồi, bạn xác nhận giúp nhé.'), []);
+});
+
+test('only https references from an API are kept', () => {
+  const { references } = normalizeAnalysis({
+    risk_level: 'high',
+    references: [{ title: 'a', url: 'javascript:alert(1)' }, { title: 'b', url: 'https://mps.gov.vn/x' }, null],
+  });
+  assert.deepEqual(references.map((item) => item.title), ['b']);
+});
+
 test('report marks simulated data', () => {
   const [{ result, content }] = demos;
   assert.match(buildReport({ result, content, simulated: true }), /MÔ PHỎNG/);

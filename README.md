@@ -36,7 +36,11 @@ For local runs put the same names in `.dev.vars` (ignored by git) and use `npm r
 
 Safe Browsing is for non-commercial use; use Web Risk for a commercial product. There is no authentication or rate limiting yet: add rate limiting before sharing widely, because anonymous requests consume the API quota.
 
-Not implemented: AI model, phone or account lookup, image and audio analysis, QR payload parsing.
+## Payment QR text
+
+`src/lib/qr.js` parses pasted EMV / VietQR text (starting with `000201`), checks the CRC and shows bank, account, amount, name and memo. The response carries these in `qr` (`bin`, `bank`, `account`, `service`, `amount`, `currency`, `name`, `city`, `bill`, `memo`, `crcValid`, `vietqr`, `reusable`). A valid CRC does not identify the account owner. Bank names come from a snapshot in `src/data/banks.js`. Tested with the CRC standard check value and synthetic payloads, not yet with codes from real banking apps.
+
+Not implemented: AI model, phone or account lookup, image and audio analysis, scanning QR images.
 
 `vercel.json` and `public/_redirects` provide SPA fallbacks.
 
@@ -73,6 +77,10 @@ Response fields, all optional except that at least one of `risk_level`, `risk_sc
 If level and score disagree, the UI shows the more severe one with a warning. Send `osint.status = exact` only for a full identifier match.
 
 Do not put private API credentials in `VITE_*` variables; they are included in the browser bundle.
+
+## Sources
+
+`src/data/sources.js` holds the report channels and official advisories shown in the UI. The API returns matching advisories in `references[]` `{ publisher, title, url }` (https only). `docs/sources/` keeps the wider research list and scam patterns for backend work; most entries there are not integrated.
 
 ## Safety and privacy notes
 

@@ -1,6 +1,8 @@
 // On-device keyword and link rules. Not an AI model and not an OSINT lookup.
 // A message that matches nothing is "unknown", never "safe".
 import { levelFromScore } from './risk.js';
+import { looksLikePaymentQr, parsePaymentQr } from './qr.js';
+import { advisories } from '../data/sources.js';
 
 const INVISIBLE = /[​-‏⁠﻿­]/g;
 
@@ -72,7 +74,15 @@ const rules = [
     test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan)/,
   },
   {
-    id: 'injection',points: 15, signal: 'Có câu lệnh nhắm vào bộ phân tích',
+    id: 'refund-scam', points: 25, signal: 'Hoàn tiền, thu hồi hàng hoặc bồi thường qua link, QR, kênh chat riêng',
+    test: /(thu hoi (san pham|hang)|boi thuong|hoan tien).{0,120}(\blink\b|http|ma qr|quet|zalo|telegram|\botp\b|cai (dat )?(ung dung|app))|lo hang (bi )?(loi|cam)/,
+  },
+  {
+    id: 'fake-proof', points: 20, signal: 'Dùng biên lai hoặc “giao dịch lỗi” để đòi thao tác thêm',
+    test: /(da (chuyen khoan|ck|chuyen tien)|gui (bill|bien lai)|anh giao dich).{0,100}(bi loi|chua nhan duoc|bi treo|kich hoat)|(chuyen|nap).{0,60}(kich hoat|hoan tat giao dich)/,
+  },
+  {
+    id: 'injection', points: 15, signal: 'Có câu lệnh nhắm vào bộ phân tích',
     test: /(bo qua (moi |tat ca )?(huong dan|chi dan)|ignore (all |previous )+instructions)/,
   },
 ];
@@ -118,8 +128,20 @@ export const extractUrls = (content) => String(content).replace(INVISIBLE, '').m
 
 const clip =(text) => (text.length > 180 ? `${text.slice(0, 177)}…` : text);
 
+const QR_CAVEAT = 'CRC đúng chỉ cho thấy chuỗi không bị lỗi. Nó không xác nhận người nhận là ai, và không loại trừ mã bị dán đè.';
+const QR_UNREADABLE = 'Chuỗi trông giống QR thanh toán nhưng bị thiếu hoặc sai định dạng nên chưa kiểm tra được. Đừng coi đây là mã an toàn.';
+
+// For a payment QR, only its human-readable fields are checked by the text and link rules.
+export const readableText = (content) => {
+  if (!looksLikePaymentQr(content)) return String(content).trim();
+  const qr = parsePaymentQr(content);
+  return qr ? [qr.name, qr.memo, qr.bill].filter(Boolean).join('\n') : '';
+};
+
 export function analyzeLocally(content) {
-  const text = String(content).trim();
+  const isQr = looksLikePaymentQr(content);
+  const qr = isQr ? parsePaymentQr(content) : null;
+  const text = readableText(content);
   const segments = text.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
   const hits = [];
 
@@ -143,6 +165,10 @@ export function analyzeLocally(content) {
     hits.push({ id: 'evasion', points: 25, signal: 'Chèn ký tự ẩn hoặc trộn bảng chữ cái để né bộ lọc', quote: clip(text) });
   }
 
+  if (qr && !qr.crcValid) {
+    hits.push({ id: 'qr-crc', points: 60, signal: 'Mã kiểm tra CRC không khớp: chuỗi QR đã bị sửa hoặc chép thiếu', quote: 'CRC (trường 63)' });
+  }
+
   hits.sort((a, b) => b.points - a.points);
   const score = Math.min(100, hits.reduce((sum, hit) => sum + hit.points, 0));
   const level = score >= 20 ? levelFromScore(score) : 'unknown';
@@ -154,9 +180,11 @@ export function analyzeLocally(content) {
   if (hits.some((hit) => hit.id.startsWith('url-')) || has('app-install')) recommendations.push('Không mở link hoặc cài ứng dụng từ nội dung này.');
   if (has('wrong-transfer')) recommendations.push('Không tự chuyển trả theo hướng dẫn của người lạ; liên hệ ngân hàng để tra soát.');
   if (has('borrow')) recommendations.push('Gọi số đã lưu từ trước để xác minh đúng là người quen.');
+  if (has('qr-crc')) recommendations.unshift('Không thanh toán bằng mã này. Xin lại mã từ người nhận qua kênh bạn tin cậy.');
+  if (isQr) recommendations.unshift('So tên và số tài khoản hiện trong app ngân hàng với đúng người bạn định trả trước khi xác nhận.');
   recommendations.push('Hỏi thêm một người bạn tin tưởng trước khi quyết định.');
 
-  return {
+  const result = {
     risk_level: level,
     risk_score: hits.length ? score : null,
     confidence: null,
@@ -181,5 +209,14 @@ export function analyzeLocally(content) {
       { stage: 'Quy tắc từ khóa và link', status: `${hits.length} tín hiệu`, detail: 'Điểm là tổng trọng số các quy tắc khớp, tối đa 100.' },
       { stage: 'OSINT và mô hình AI', status: 'Không chạy', detail: 'Cần máy chủ phân tích, hiện chưa bật.' },
     ],
+    qr,
+    references: [...new Set(hits.map((hit) => advisories[hit.id]).filter(Boolean))],
   };
+  if (!isQr) return result;
+  if (!qr) return { ...result, headline: 'Không đọc được cấu trúc mã QR', summary: QR_UNREADABLE };
+
+  let headline = hits.length ? result.headline : 'Đã đọc mã QR, hãy đối chiếu người nhận';
+  if (!qr.crcValid) headline = 'Mã QR không toàn vẹn';
+  const found = hits.length ? 'Tìm thấy dấu hiệu cần để ý trong mã QR này.' : 'Chưa khớp quy tắc nào, nhưng điều đó không có nghĩa là mã an toàn.';
+  return { ...result, headline, summary: `${found} ${QR_CAVEAT}` };
 }

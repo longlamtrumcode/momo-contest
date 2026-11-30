@@ -1,6 +1,7 @@
 // POST /api/analyze: shared content rules plus link reputation lookup. No AI model, no storage, no logging of content.
-import { analyzeLocally, extractUrls } from '../../src/lib/rules.js';
+import { analyzeLocally, extractUrls, readableText } from '../../src/lib/rules.js';
 import { levelFromScore } from '../../src/lib/risk.js';
+import { looksLikePaymentQr } from '../../src/lib/qr.js';
 import { checkLinks, normalizeUrls } from '../../server/linkReputation.js';
 
 const MAX_CONTENT = 5000;
@@ -35,7 +36,7 @@ export async function onRequest({ request, env }) {
   if (!INPUT_TYPES.includes(body.input_type)) return fail(400, 'invalid_input_type');
 
   const rules = analyzeLocally(content);
-  const links = await checkLinks(normalizeUrls(extractUrls(content)), env);
+  const links = await checkLinks(normalizeUrls(extractUrls(readableText(content))), env);
 
   const rulePoints = Math.min(100, rules.evidence.reduce((sum, item) => sum + item.points, 0));
   const linkPoints = links.matches.length ? Math.max(...links.matches.map((match) => match.points)) : 0;
@@ -50,6 +51,9 @@ export async function onRequest({ request, env }) {
     ...rules.evidence,
   ];
   const lookedUp = links.status === 'exact' || links.status === 'none';
+  const genericSummary = evidence.length
+    ? 'Kết quả đến từ bộ quy tắc và danh sách cảnh báo link, không phải mô hình AI hay kết luận pháp lý. Có thể báo nhầm hoặc bỏ sót, bạn hãy xác minh thêm.'
+    : 'Chưa thấy dấu hiệu nào khớp. Điều này KHÔNG có nghĩa là nội dung an toàn: quy tắc và danh sách cảnh báo đều không đầy đủ.';
 
   return json({
     ...rules,
@@ -58,9 +62,8 @@ export async function onRequest({ request, env }) {
     risk_score: evidence.length ? score : null,
     category: 'Quy tắc nội dung và tra cứu link',
     headline: listed ? 'Đường link nằm trong danh sách cảnh báo' : rules.headline,
-    summary: evidence.length
-      ? 'Kết quả đến từ bộ quy tắc và danh sách cảnh báo link, không phải mô hình AI hay kết luận pháp lý. Có thể báo nhầm hoặc bỏ sót, bạn hãy xác minh thêm.'
-      : 'Chưa thấy dấu hiệu nào khớp. Điều này KHÔNG có nghĩa là nội dung an toàn: quy tắc và danh sách cảnh báo đều không đầy đủ.',
+    // QR results keep their own summary, which explains the limits of the CRC check.
+    summary: looksLikePaymentQr(content) ? rules.summary : genericSummary,
     evidence,
     breakdown: evidence.length ? { rules: rulePoints, osint: lookedUp ? linkPoints : null, behavior: null } : null,
     osint: { status: links.status, detail: links.detail },

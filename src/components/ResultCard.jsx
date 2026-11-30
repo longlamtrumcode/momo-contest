@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Copy, FileText, HelpCircle, Share2, ShieldCheck, Volume2, VolumeX, X } from 'lucide-react';
 import { levels, osintStatuses } from '../lib/risk.js';
 import { buildReport } from '../lib/report.js';
+import { reportChannels } from '../data/sources.js';
 
 const originLabels = {
   demo: 'Kịch bản mô phỏng',
@@ -17,6 +18,28 @@ async function copy(value) {
   } catch {
     return false;
   }
+}
+
+function QrDetails({ qr }) {
+  const amount = qr.amount && Number.isFinite(Number(qr.amount)) ? Number(qr.amount).toLocaleString('vi-VN') : qr.amount;
+  const rows = [
+    ['Ngân hàng', qr.bin && `${qr.bank || 'Không có trong danh sách'} (BIN ${qr.bin})`],
+    ['Số tài khoản / thẻ', qr.account],
+    ['Tên ghi trong mã', qr.name || 'Không có. Xem tên trong app ngân hàng.'],
+    ['Số tiền', amount ? `${amount} ${qr.currency}` : 'Không cố định'],
+    ['Nội dung', qr.memo],
+    ['Mã hóa đơn', qr.bill],
+    ['Loại', [qr.service, qr.reusable ? 'mã dùng nhiều lần' : ''].filter(Boolean).join(', ')],
+    ['Kiểm tra CRC', qr.crcValid ? 'Khớp (không xác nhận người nhận)' : 'KHÔNG khớp'],
+  ].filter(([, value]) => value);
+
+  return (
+    <div className="qr-details">
+      <h3>Thông tin trong mã QR</h3>
+      {!qr.vietqr && <p className="fine">Không tìm thấy thông tin tài khoản theo định dạng VietQR.</p>}
+      <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </div>
+  );
 }
 
 function Section({ title, count, open, children }) {
@@ -107,6 +130,7 @@ export default function ResultCard({ result, origin, content, onClose }) {
 
       {result.warnings?.map((warning) => <p className="notice" key={warning}>{warning}</p>)}
       <p className="summary-text">{result.summary}</p>
+      {result.qr && <QrDetails qr={result.qr} />}
       <p className="osint"><strong>Tra cứu nguồn công khai: {osintStatuses[result.osint.status]}.</strong> {result.osint.detail}</p>
 
       {!!result.recommendations.length && (
@@ -147,6 +171,34 @@ export default function ResultCard({ result, origin, content, onClose }) {
           </ol>
         </Section>
       )}
+
+      {!!result.references?.length && (
+        <Section title="Cảnh báo chính thức liên quan" count={result.references.length} open>
+          <ul>
+            {result.references.map((item) => (
+              <li key={item.url}>
+                <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                <p>{item.publisher}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section title="Báo cáo ở đâu?">
+        <ul>
+          {reportChannels.map((channel) => (
+            <li key={channel.title}>
+              <strong>{channel.title}</strong>
+              <p>
+                {channel.detail}{' '}
+                {channel.url && <a href={channel.url} {...(channel.url.startsWith('https') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{channel.linkText}</a>}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="fine">Đã mất tiền: liên hệ ngân hàng ngay và trình báo công an nơi gần nhất. ShieldMate không tự gửi báo cáo.</p>
+      </Section>
 
       <div className="help">
         <h3>Cần hỗ trợ?</h3>

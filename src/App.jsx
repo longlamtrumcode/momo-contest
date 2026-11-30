@@ -22,7 +22,7 @@ import { analyzeLocally } from './lib/rules.js';
 const inputModes = [
   { id: 'message', label: 'Tin nhắn', icon: MessageSquareText, placeholder: 'Dán tin nhắn hoặc đoạn hội thoại bạn vừa nhận…' },
   { id: 'url', label: 'Đường link', icon: Link2, placeholder: 'Dán đường link khiến bạn thấy không yên tâm…' },
-  { id: 'qr', label: 'Nội dung QR', icon: QrCode, placeholder: 'Dán phần chữ đọc được từ mã QR…' },
+  { id: 'qr', label: 'Nội dung QR', icon: QrCode, placeholder: 'Dán chuỗi đọc được từ mã QR (QR thanh toán bắt đầu bằng 000201)…' },
 ];
 
 const demoIcons = { alert: AlertTriangle, link: Link2, qr: QrCode, shield: Shield, money: Banknote, heart: Heart, home: Home, receipt: Receipt };
@@ -30,7 +30,7 @@ const demoIcons = { alert: AlertTriangle, link: Link2, qr: QrCode, shield: Shiel
 // Status reflects this deployment, so the page never claims more than it does.
 const steps = [
   ['Nhập bằng chứng', 'Dán chữ, link hoặc nội dung QR.', apiEnabled ? 'Ảnh và ghi âm: chưa có' : 'Chỉ nhận chữ; ảnh và ghi âm chưa có'],
-  ['Nhận diện', 'Tìm câu chữ và đường link đáng ngờ.', 'Hoạt động'],
+  ['Nhận diện', 'Tìm câu chữ, link đáng ngờ và đọc chuỗi QR thanh toán.', 'Hoạt động'],
   ['Kiểm chứng', 'Đối chiếu nguồn công khai (OSINT).', apiEnabled ? 'Chỉ tra đường link' : 'Chưa tích hợp'],
   ['Đánh giá rủi ro', 'Điểm /100 kèm lý do cụ thể.', 'Theo quy tắc, chưa dùng AI'],
   ['Hỗ trợ hành động', 'Câu hỏi xác minh, lời cầu cứu, đơn trình báo, giọng đọc.', 'Hoạt động'],

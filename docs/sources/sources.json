@@ -1,0 +1,157 @@
+{
+  "bundle_updated": "2026-11-30",
+  "entries": [
+    {
+      "id": "vn_ncsc_report_portal",
+      "name": "Cổng Cảnh báo an toàn thông tin Việt Nam (NCSC)",
+      "category": "vietnam_official_report_portal",
+      "url": "https://canhbao.khonggianmang.vn/",
+      "access_type": "public reporting and warning portal",
+      "machine_api": "No public lookup API documented in sources reviewed.",
+      "backend_use": "Hiển thị như kênh báo cáo; dùng cảnh báo để biên soạn kịch bản sau khi kiểm chứng.",
+      "caveat": "Không scrape hoặc biến thành feed nếu chưa có quyền/tài liệu API.",
+      "repo_note": "2026-11-30: domain did not resolve from the checking machine. Not shown in the app."
+    },
+    {
+      "id": "vn_nospam_156_5656",
+      "name": "Hệ thống phản ánh tin nhắn/cuộc gọi rác và lừa đảo",
+      "category": "vietnam_official_report_channel",
+      "url": "https://nospam.vncert.vn/",
+      "access_type": "public reporting instructions",
+      "machine_api": "No public query API documented.",
+      "scope": "Trang hướng dẫn phản ánh; cú pháp SMS lừa đảo được nêu là LD [số điện thoại] [nội dung] gửi 5656/156.",
+      "backend_use": "Đưa hướng dẫn/đường dẫn báo cáo cho người dùng.",
+      "caveat": "Đây là kênh để gửi phản ánh, không phải API tra cứu.",
+      "repo_note": "2026-11-30: SMS syntax and hotline 156 confirmed on the page."
+    },
+    {
+      "id": "vn_tinnhiemmang",
+      "name": "Hệ sinh thái Tín nhiệm mạng",
+      "category": "vietnam_warning_and_lookup",
+      "url": "https://tinnhiemmang.vn/",
+      "access_type": "public web portal",
+      "machine_api": "No public API confirmed in this research.",
+      "scope": "Tài liệu nhà nước nhắc tới nơi công bố danh sách đen trang vi phạm/tài khoản ngân hàng lừa đảo.",
+      "backend_use": "Tra cứu thủ công, tham khảo cảnh báo.",
+      "caveat": "Không xem một phản ánh đơn lẻ là kết luận đã xác minh."
+    },
+    {
+      "id": "google_safe_browsing",
+      "name": "Google Safe Browsing v5 URL Search",
+      "category": "url_reputation_api",
+      "url": "https://developers.google.com/safe-browsing/reference/rest/v5/urls/search",
+      "access_type": "API; API key/project required",
+      "machine_api": "GET https://safebrowsing.googleapis.com/v5/urls:search",
+      "scope": "Tra URL khớp danh sách tài nguyên web không an toàn của Google.",
+      "backend_use": "MVP URL reputation lookup; cache theo hướng dẫn API.",
+      "caveat": "Google ghi Safe Browsing API dành cho phi thương mại; kiểm tra điều khoản hiện hành. Không match không có nghĩa URL an toàn."
+    },
+    {
+      "id": "google_web_risk",
+      "name": "Google Web Risk Lookup API",
+      "category": "url_reputation_api",
+      "url": "https://docs.cloud.google.com/web-risk/docs/lookup-api",
+      "pricing_url": "https://cloud.google.com/web-risk/pricing",
+      "access_type": "Google Cloud API; project, billing and API setup required",
+      "machine_api": "GET https://webrisk.googleapis.com/v1/uris:search",
+      "scope": "Lookup một URL mỗi request với danh sách Web Risk.",
+      "backend_use": "Cân nhắc khi sản phẩm có mục đích thương mại; áp dụng cache và theo dõi quota/chi phí.",
+      "caveat": "Giá/quota thay đổi; xem pricing chính thức trước khi bật."
+    },
+    {
+      "id": "phishtank",
+      "name": "PhishTank Developer Data",
+      "category": "phishing_feed",
+      "url": "https://phishtank.net/developer_info.php",
+      "access_type": "API and downloadable data; application key for automated downloads",
+      "scope": "URL phishing do cộng đồng báo cáo/xác minh; tài liệu nói dữ liệu tải xuống được cập nhật theo giờ.",
+      "backend_use": "Nguồn bổ sung cho URL phishing; lưu trạng thái xác minh và thời điểm cập nhật.",
+      "caveat": "Dữ liệu cộng đồng, thiên về phishing toàn cầu; không bao phủ mọi lừa đảo Việt Nam."
+    },
+    {
+      "id": "urlhaus",
+      "name": "abuse.ch URLhaus Community API",
+      "category": "malware_url_feed",
+      "url": "https://urlhaus.abuse.ch/api/",
+      "access_type": "Community API/downloads; Auth-Key required",
+      "scope": "URL được dùng để phân phối malware.",
+      "backend_use": "Nguồn bổ sung khi URL có khả năng phát tán malware.",
+      "caveat": "Không phải feed tổng quát cho phishing/scam; tuân thủ fair-use và điều khoản."
+    },
+    {
+      "id": "emvco_qr_spec",
+      "name": "EMVCo QR Code Specifications",
+      "category": "payment_qr_standard",
+      "url": "https://www.emvco.com/emv-technologies/qr-codes/",
+      "access_type": "public specifications and resources",
+      "scope": "Đặc tả QR thanh toán gồm merchant-presented và consumer-presented modes.",
+      "backend_use": "Tham chiếu cách parse QR thanh toán EMV; đối chiếu profile NAPAS/VietQR.",
+      "caveat": "Không phải mọi QR đều là QR thanh toán EMV."
+    },
+    {
+      "id": "napas_vietqr_overview",
+      "name": "NAPAS Developer — VietQRGlobal",
+      "category": "payment_qr_standard",
+      "url": "https://developer.napas.com.vn/vi/product/introduce/thanh-toan-viet-qr-global",
+      "access_type": "public product documentation",
+      "scope": "NAPAS mô tả VietQR là định dạng thống nhất cho thanh toán/chuyển tiền trong hệ sinh thái.",
+      "backend_use": "Lấy tài liệu kỹ thuật/profile chính thức theo quyền truy cập của đội.",
+      "caveat": "Xác nhận version/profile hiện hành trước khi cố định parser."
+    },
+    {
+      "id": "napas_qr_spec_public_copy",
+      "name": "Bản sao công khai của NAPAS QR Switching v1.5.2",
+      "category": "payment_qr_technical_reference",
+      "url": "https://www.kiemtrabank.com/documents/QR_Format_T%26C_v1.5.2_EN_102022.pdf",
+      "access_type": "public PDF mirror",
+      "scope": "Tài liệu nêu CRC ID 63, polynomial 0x1021, initial value 0xFFFF.",
+      "backend_use": "Tham khảo tạo test vector CRC/TLV; dùng bản NAPAS hiện hành làm chuẩn cuối.",
+      "caveat": "Mirror không thuộc tên miền NAPAS; đối chiếu version với tài liệu chính thức.",
+      "repo_note": "2026-11-30: domain did not resolve from the checking machine. Unofficial mirror."
+    },
+    {
+      "id": "vietqr_bank_bins",
+      "name": "VietQR/Casso bank list API",
+      "category": "bank_bin_reference",
+      "url": "https://github.com/vietqr-io/vietqr-api",
+      "api_url": "https://api.vietqr.io/v2/banks",
+      "access_type": "provider API/documentation",
+      "scope": "Danh sách ngân hàng được VietQR hỗ trợ và mã BIN.",
+      "backend_use": "Map BIN sang tên ngân hàng để hiển thị QR đã parse.",
+      "caveat": "Nguồn bên thứ ba; kiểm tra API/version/terms hiện hành. BIN không xác nhận chủ tài khoản hoặc độ an toàn.",
+      "repo_note": "2026-11-30: /v1/banks returned 404; /v2/banks returned 76 banks."
+    },
+    {
+      "id": "mps_fake_official_link_warning",
+      "name": "Bộ Công an — giả danh cơ quan chức năng gửi link giả",
+      "category": "official_scam_pattern_report",
+      "url": "https://mps.gov.vn/bai-viet/canh-bao-thu-doan-gia-danh-co-quan-cong-an-gui-tin-nhan-phat-nguoi-kem-duong-link-gia-mao-de-lua-dao-chiem-doat-tai-san-1788945012",
+      "scope": "Giả danh CSGT/cơ quan nhà nước, gây gấp gáp, dẫn đến website giả và yêu cầu thông tin ngân hàng/OTP.",
+      "backend_use": "Nguồn biên soạn rule/demo; lưu URL và ngày kiểm tra."
+    },
+    {
+      "id": "mps_fake_transfer_proof_warning",
+      "name": "Bộ Công an — giả danh Zalo người quen và ảnh giao dịch giả",
+      "category": "official_scam_pattern_report",
+      "url": "https://mps.gov.vn/bai-viet/phu-tho-canh-giac-thu-doan-dung-kich-ban-mao-danh-zalo-nguoi-quen-de-lua-dao-1788481818",
+      "scope": "Mạo danh người quen, gửi ảnh/thông báo giao dịch giả rồi thúc đẩy chuyển tiền.",
+      "backend_use": "Nguồn cho rule nội dung và khuyến nghị xác minh trực tiếp."
+    },
+    {
+      "id": "mps_fake_refund_qr_warning",
+      "name": "Bộ Công an — lừa đảo hoàn tiền/mua hàng qua link hoặc QR",
+      "category": "official_scam_pattern_report",
+      "url": "https://mps.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
+      "scope": "Kịch bản hoàn tiền/thu hồi hàng giả, link hoặc QR lạ, cài app hoặc yêu cầu OTP.",
+      "backend_use": "Nguồn tạo mẫu kiểm thử refund/QR/link và hướng dẫn ứng phó."
+    },
+    {
+      "id": "mps_wrong_transfer_scam_warning",
+      "name": "Bộ Công an — lợi dụng chuyển khoản nhầm",
+      "category": "official_scam_pattern_report",
+      "url": "https://www.mps.gov.vn/bai-viet/canh-giac-thu-doan-lua-dao-va-quy-trinh-xu-ly-an-toan-khi-chuyen-nham-tien-qua-tai-khoan-1770361075",
+      "scope": "Chuyển tiền mồi, giả danh người chuyển nhầm/thu hồi nợ và ép chuyển trả sang tài khoản khác.",
+      "backend_use": "Nguồn cho rule cảnh báo hoàn tiền và lời khuyên liên hệ ngân hàng."
+    }
+  ]
+}

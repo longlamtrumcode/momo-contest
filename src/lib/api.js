@@ -63,11 +63,25 @@ export function normalizeAnalysis(payload) {
   const osint = isObject(data.osint) ? data.osint : {};
   const status = text(osint.status).toLowerCase();
   const parts = isObject(data.breakdown) ? data.breakdown : null;
+  const qrFields = ['bin', 'bank', 'account', 'service', 'amount', 'currency', 'name', 'city', 'bill', 'memo'];
+  const qr = isObject(data.qr)
+    ? {
+        ...Object.fromEntries(qrFields.map((key) => [key, text(data.qr[key])])),
+        crcValid: data.qr.crcValid === true,
+        vietqr: data.qr.vietqr === true,
+        reusable: data.qr.reusable === true,
+      }
+    : null;
 
   return {
     risk_level: level,
     risk_score: score,
     confidence: percent(data.confidence),
+    qr,
+    // Only https links from the server are ever rendered.
+    references: list(data.references).filter(isObject)
+      .map((item) => ({ title: text(item.title), publisher: text(item.publisher), url: text(item.url) }))
+      .filter((item) => item.title && item.url.startsWith('https://')),
     category: text(data.category, data.scenario),
     headline: text(data.headline, data.title, data.classification) || 'Kết quả phân tích',
     summary: text(data.summary, data.explanation, data.reasoning) || 'Chưa có phần giải thích từ API.',
