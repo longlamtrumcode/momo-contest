@@ -82,6 +82,21 @@ Do not put private API credentials in `VITE_*` variables; they are included in t
 
 `src/data/sources.js` holds the report channels and official advisories shown in the UI. The API returns matching advisories in `references[]` `{ publisher, title, url }` (https only). `docs/sources/` keeps the wider research list and scam patterns for backend work; most entries there are not integrated.
 
+## Rule evaluation
+
+```bash
+npm run eval
+```
+
+`eval/dev.json` and `eval/test.json` each hold 20 scam and 20 legitimate sentences. "Flagged" means medium or higher. Rules were tuned on `dev`; `test` results were not inspected per sentence while tuning.
+
+| Set | Before: recall / false alarms | After: recall / false alarms | After: recall at high or critical |
+| --- | --- | --- | --- |
+| dev | 60% / 35% | 100% / 0% | 70% |
+| test | 50% / 40% | 85% / 0% | 45% |
+
+All sentences are synthetic and written by the same author as the rules, so these figures are optimistic and do not measure real-world accuracy. A real estimate needs messages collected and labelled independently.
+
 ## Safety and privacy notes
 
 - The frontend does not persist input history.

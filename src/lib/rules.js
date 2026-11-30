@@ -15,18 +15,25 @@ export function fold(text) {
     .toLowerCase();
 }
 
-const SECRET = '(otp|mat khau|ma xac (thuc|nhan|minh)|cvv|ma pin)';
+// Includes indirect wording such as "6 số vừa gửi về máy".
+const SECRET = '(otp|mat khau|ma xac (thuc|nhan|minh)|cvv|ma pin|(\\d ?(chu )?so|ma( so)?) ((vua|moi) (gui|nhan|ve)|(duoc )?gui (ve|den|toi)))';
 const ASK = '(gui|nhap|cung cap|doc|chup|chia se|xac nhan|cho (minh|em|anh|chi|toi) xin)';
 // Strips safety advice such as "tuyệt đối không chia sẻ mã OTP" before looking for requests.
 const NEGATED_ASK = new RegExp(`(khong|dung|chang)( bao gio| duoc| nen)? ${ASK}[^.!?;]{0,60}?${SECRET}`, 'g');
 
+// Safety advice ("đừng chuyển tiền…") is removed before matching, so warnings are not flagged.
+// "không nạp thì bị khóa" is a threat, not advice, and is kept.
+const ADVICE = /\b(khong bao gio|tuyet doi khong|khong nen|dung|khong)( duoc)?( yeu cau( ban| quy khach)?)? (chuyen|nap|dong|dat coc|gui|nhap|cung cap|chia se|thu)\b(?![^.!?;]{0,60}\b(thi|se bi|se khoa)\b)[^.!?;:]*/g;
+const WARNING = /canh giac (voi )?(chieu|thu doan|cac|tin nhan|lua dao)/;
+const withoutAdvice = (s) => (WARNING.test(s) ? '' : s.replace(ADVICE, ' '));
+
 const rules = [
   {
-    id: 'credentials', points: 40, signal: 'Yêu cầu mã OTP, mật khẩu hoặc mã xác thực',
+    id: 'credentials', points: 50, signal: 'Yêu cầu mã OTP, mật khẩu hoặc mã xác thực',
     test: (s) => new RegExp(`${ASK}.{0,60}${SECRET}`).test(s.replace(NEGATED_ASK, ' ')),
   },
   {
-    id: 'secrecy', points: 35, signal: 'Yêu cầu giữ bí mật hoặc cô lập bạn',
+    id: 'secrecy', points: 35, keepAdvice: true, signal: 'Yêu cầu giữ bí mật hoặc cô lập bạn',
     test: /(khong (duoc )?(ke|noi|tiet lo|bao)( cho| voi)? .{0,20}(ai|gia dinh|nguoi than|bo me)|giu bi mat|noi rieng tu)/,
   },
   {
@@ -35,23 +42,23 @@ const rules = [
   },
   {
     id: 'urgency', points: 15, signal: 'Thúc ép bằng thời hạn gấp',
-    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo)/,
+    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo)/,
   },
   {
-    id: 'payment', points: 20, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
-    test: /(chuyen|nap|dong|thanh toan|dat coc|coc truoc|ck).{0,40}(tien|coc|\bphi\b|thue|\d[\d.,]* ?(d\b|dong|k\b|tr\b|trieu|vnd))/,
+    id: 'payment', points: 15, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
+    test: /(chuyen|nap|dong|gui|thanh toan|dat coc|coc truoc|ck).{0,40}(tien|coc|\bphi\b|thue|\d[\d.,]* ?(d\b|dong|k\b|tr\b|trieu|vnd))/,
   },
   {
     id: 'extra-payment', points: 35, signal: 'Đòi chuyển thêm tiền để “sửa lỗi”, mở khóa hoặc rút tiền',
     test: /(sai (noi dung|cu phap)|treo|mo khoa|giai ngan|de rut).{0,100}(chuyen|nap|dong|\bphi\b|thue)|(chuyen|nap|dong).{0,100}(mo khoa|giai ngan|de rut|sua loi)/,
   },
   {
-    id: 'task-job', points: 25, signal: 'Việc làm nhiệm vụ, cộng tác viên hưởng hoa hồng',
-    test: /(cong tac vien|\bctv\b|lam nhiem vu|nhiem vu.{0,30}hoa hong)/,
+    id: 'task-job', points: 35, signal: 'Việc nhẹ lương cao, làm nhiệm vụ hoặc cộng tác viên hưởng hoa hồng',
+    test: /(cong tac vien|\bctv\b|lam nhiem vu|nhiem vu.{0,30}hoa hong|viec nhe luong cao|chot don ao|hoa hong \d+ ?%|(xem video|like|tha tim).{0,60}(kiem|nhan).{0,15}\d)/,
   },
   {
     id: 'investment', points: 25, signal: 'Hứa lợi nhuận đầu tư bất thường',
-    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu))/,
+    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu)|(lai|loi nhuan) [\d.,]+ ?% ?(moi|mot|\/) ?(ngay|tuan)|bao rut|nap tien vao san)/,
   },
   {
     id: 'reward', points: 15, signal: 'Lời hứa quà, hoàn tiền hoặc trúng thưởng',
@@ -82,6 +89,22 @@ const rules = [
     test: /(da (chuyen khoan|ck|chuyen tien)|gui (bill|bien lai)|anh giao dich).{0,100}(bi loi|chua nhan duoc|bi treo|kich hoat)|(chuyen|nap).{0,60}(kich hoat|hoan tat giao dich)/,
   },
   {
+    id: 'emergency', points: 35, signal: 'Báo người thân cấp cứu rồi đòi chuyển tiền',
+    test: /(tai nan|cap cuu|nhap vien|dang mo\b|vien phi).{0,120}(chuyen|gui|nop|dong).{0,40}(tien|vien phi|\d)|(chuyen|gui|nop).{0,60}(vien phi|cap cuu|de mo\b)/,
+  },
+  {
+    id: 'new-number', points: 35, signal: 'Tự nhận là người nhà dùng số mới rồi xin tiền',
+    test: /(so moi|doi so|(dien thoai|may).{0,10}(hong|hu|mat)).{0,100}(chuyen|gui|muon).{0,30}(tien|trieu|\d)/,
+  },
+  {
+    id: 'advance-fee', points: 35, signal: 'Đòi đóng phí trước để nhận thưởng, khoản vay, bưu kiện hoặc lấy lại tiền',
+    test: /(trung (thuong|giai|iphone|xe|\d)|nhan (giai|thuong)|giai ngan|khoan vay|vay online|buu (kien|pham)|thu hoi (von|tien)|lay lai tien).{0,120}(dong|nop|chuyen|dat coc|ung).{0,30}(\bphi\b|le phi|thue|coc|\d)/,
+  },
+  {
+    id: 'lock-threat', points: 25, signal: 'Dọa khóa tài khoản, SIM, cắt dịch vụ hoặc giữ hàng',
+    test: /((tai khoan|sim|thue bao|ma so).{0,40}(bi |se |tam )+khoa|(bi|se) khoa.{0,20}(sim|tai khoan|thue bao)|khoa sim|cat dien|no (cuoc|tien dien)|(buu (kien|pham)).{0,30}(bi giu|thieu dia chi))/,
+  },
+  {
     id: 'injection', points: 15, signal: 'Có câu lệnh nhắm vào bộ phân tích',
     test: /(bo qua (moi |tat ca )?(huong dan|chi dan)|ignore (all |previous )+instructions)/,
   },
@@ -93,7 +116,13 @@ const OFFICIAL = {
   vietcombank: ['vietcombank.com.vn'],
   etax: ['gdt.gov.vn'],
   zalo: ['zalo.me', 'zalo.vn', 'zalopay.vn'],
+  acb: ['acb.com.vn'],
+  dichvucong: ['dichvucong.gov.vn', 'dichvucong.bocongan.gov.vn'],
 };
+// Short names must stand alone between dots or hyphens to avoid matching inside other words.
+const mentions = (host, brand) => (brand.length > 3 ? host.includes(brand) : host.split(/[.-]/).includes(brand));
+const isOfficial = (host) => Object.values(OFFICIAL).flat().some((d) => host === d || host.endsWith(`.${d}`));
+const hostOf = (url) => url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0].split('@').pop().replace(/:\d+$|\.+$/g, '').toLowerCase();
 const SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'cutt.ly', 'is.gd', 'rb.gy'];
 const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+|\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:com|net|org|vn|xyz|top|info|online|site|shop|cc|vip|example)\b(?:\/[^\s<>"']*)?/giu;
 
@@ -111,11 +140,12 @@ export function inspectUrl(raw) {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add('url-ip', 30, 'Link trỏ thẳng đến địa chỉ IP');
   if (SHORTENERS.includes(host)) add('url-short', 20, 'Link rút gọn che mất địa chỉ đích');
   for (const [brand, domains] of Object.entries(OFFICIAL)) {
-    if (host.includes(brand) && !domains.some((d) => host === d || host.endsWith(`.${d}`))) {
+    if (mentions(host, brand) && !domains.some((d) => host === d || host.endsWith(`.${d}`))) {
       add('url-brand', 40, `Tên miền chứa “${brand}” nhưng không thuộc danh sách chính thức đã biết`);
       break;
     }
   }
+  if (/\.(top|xyz|cc|online|vip)$/.test(host)) add('url-tld', 15, 'Đuôi tên miền thường gặp ở trang lừa đảo');
   if (/^http:\/\//i.test(text)) add('url-http', 10, 'Link không dùng HTTPS');
   return found;
 }
@@ -142,15 +172,20 @@ export function analyzeLocally(content) {
   const isQr = looksLikePaymentQr(content);
   const qr = isQr ? parsePaymentQr(content) : null;
   const text = readableText(content);
-  const segments = text.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
+  // Official links are blanked for the text rules; link inspection still sees every link.
+  const prose = text.replace(URL_PATTERN, (url) => (isOfficial(hostOf(url)) ? ' ' : url));
+  const segments = prose.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
   const hits = [];
 
   for (const rule of rules) {
-    const matches = (s) => (typeof rule.test === 'function' ? rule.test(s) : rule.test.test(s));
+    const matches = (folded) => {
+      const s = rule.keepAdvice ? folded : withoutAdvice(folded);
+      return typeof rule.test === 'function' ? rule.test(s) : rule.test.test(s);
+    };
     // Prefer the exact sentence; fall back to the whole text when a pattern spans sentences.
     const segment = segments.find((s) => matches(fold(s)));
     if (segment) hits.push({ ...rule, quote: clip(segment) });
-    else if (matches(fold(text))) hits.push({ ...rule, quote: clip(text) });
+    else if (matches(fold(prose))) hits.push({ ...rule, quote: clip(text) });
   }
 
   const seen = new Set();
@@ -176,10 +211,10 @@ export function analyzeLocally(content) {
 
   const recommendations = ['Tự mở ứng dụng hoặc gọi số chính thức để xác minh, không dùng link hay số do người gửi cung cấp.'];
   if (has('credentials')) recommendations.unshift('Không gửi OTP, mật khẩu hay mã xác thực cho bất kỳ ai.');
-  if (has('payment', 'extra-payment', 'secrecy')) recommendations.unshift('Tạm dừng, chưa chuyển tiền trước khi xác minh xong.');
+  if (has('payment', 'extra-payment', 'secrecy', 'emergency', 'new-number', 'advance-fee')) recommendations.unshift('Tạm dừng, chưa chuyển tiền trước khi xác minh xong.');
   if (hits.some((hit) => hit.id.startsWith('url-')) || has('app-install')) recommendations.push('Không mở link hoặc cài ứng dụng từ nội dung này.');
   if (has('wrong-transfer')) recommendations.push('Không tự chuyển trả theo hướng dẫn của người lạ; liên hệ ngân hàng để tra soát.');
-  if (has('borrow')) recommendations.push('Gọi số đã lưu từ trước để xác minh đúng là người quen.');
+  if (has('borrow', 'emergency', 'new-number')) recommendations.push('Gọi số đã lưu từ trước để xác minh đúng là người quen.');
   if (has('qr-crc')) recommendations.unshift('Không thanh toán bằng mã này. Xin lại mã từ người nhận qua kênh bạn tin cậy.');
   if (isQr) recommendations.unshift('So tên và số tài khoản hiện trong app ngân hàng với đúng người bạn định trả trước khi xác nhận.');
   recommendations.push('Hỏi thêm một người bạn tin tưởng trước khi quyết định.');
