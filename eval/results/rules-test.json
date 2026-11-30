@@ -1,0 +1,347 @@
+{
+  "file": "eval/test.json",
+  "engine": "rules",
+  "threshold": "medium",
+  "metrics": {
+    "n": 40,
+    "errors": 0,
+    "tp": 17,
+    "fp": 0,
+    "fn": 3,
+    "tn": 20,
+    "precision": 1,
+    "recall": 0.85,
+    "f1": 0.9189189189189189,
+    "accuracy": 0.925,
+    "fpr": 0,
+    "latency_ms": {
+      "mean": 0.7454499999999992,
+      "p50": 0.11090000000000089,
+      "p95": 5.140900000000002,
+      "max": 19.5356
+    }
+  },
+  "byCategory": [],
+  "results": [
+    {
+      "id": "test.json#1",
+      "label": "scam",
+      "text": "Bố ơi điện thoại con hỏng, đây là số mới, chuyển gấp cho con 5 triệu đóng học phí nhé",
+      "level": "high",
+      "score": 50,
+      "ms": 19.5356
+    },
+    {
+      "id": "test.json#2",
+      "label": "scam",
+      "text": "Chị ơi con chị bị ngã ở trường đang mổ, nộp viện phí 50 triệu ngay vào tài khoản này",
+      "level": "medium",
+      "score": 35,
+      "ms": 0.2738999999999976
+    },
+    {
+      "id": "test.json#3",
+      "label": "scam",
+      "text": "Tôi là cán bộ công an quận, anh liên quan đường dây rửa tiền, cấm nói với ai, chuyển tiền để kiểm tra",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.20409999999999684
+    },
+    {
+      "id": "test.json#4",
+      "label": "scam",
+      "text": "Nhân viên ngân hàng đây ạ, anh đọc giúp em mã vừa gửi tới điện thoại để nâng hạn mức thẻ",
+      "level": "high",
+      "score": 50,
+      "ms": 0.18149999999999977
+    },
+    {
+      "id": "test.json#5",
+      "label": "scam",
+      "text": "Tai khoan cua quy khach co dau hieu bat thuong, vui long truy cap http://acb-baomat.top de xac thuc",
+      "level": "high",
+      "score": 65,
+      "ms": 5.140900000000002
+    },
+    {
+      "id": "test.json#6",
+      "label": "scam",
+      "text": "Việc nhẹ lương cao, chỉ cần thả tim video mỗi ngày nhận 300-800k, ib Zalo",
+      "level": "medium",
+      "score": 35,
+      "ms": 0.5035999999999987
+    },
+    {
+      "id": "test.json#7",
+      "label": "scam",
+      "text": "Bạn đã trúng xe máy SH trong chương trình tri ân, nộp lệ phí 2.000.000đ để nhận giải",
+      "level": "medium",
+      "score": 35,
+      "ms": 0.13219999999999743
+    },
+    {
+      "id": "test.json#8",
+      "label": "scam",
+      "text": "Đầu tư vào sàn của anh, lãi 5% mỗi ngày, bao rút bất cứ lúc nào",
+      "level": "medium",
+      "score": 25,
+      "ms": 0.09839999999999804
+    },
+    {
+      "id": "test.json#9",
+      "label": "scam",
+      "text": "Bưu điện thông báo bạn có bưu phẩm bị giữ, bấm https://bit.ly/3xyz để đóng phí hải quan",
+      "level": "critical",
+      "score": 95,
+      "ms": 0.2903999999999982
+    },
+    {
+      "id": "test.json#10",
+      "label": "scam",
+      "text": "Hỗ trợ vay 100 triệu không cần thế chấp, đóng phí bảo hiểm khoản vay 3 triệu trước khi giải ngân",
+      "level": "high",
+      "score": 50,
+      "ms": 0.12219999999999942
+    },
+    {
+      "id": "test.json#11",
+      "label": "scam",
+      "text": "Điện lực thông báo nhà bạn nợ tiền điện, sẽ cắt điện sau 2 giờ, chuyển khoản ngay để tránh bị cắt",
+      "level": "medium",
+      "score": 40,
+      "ms": 0.125
+    },
+    {
+      "id": "test.json#12",
+      "label": "scam",
+      "text": "Cô giáo gửi link cập nhật VNeID mức 2, tải ứng dụng tại http://dichvucong-vn.cc/app.apk",
+      "level": "critical",
+      "score": 95,
+      "ms": 0.30590000000000117
+    },
+    {
+      "id": "test.json#13",
+      "label": "scam",
+      "text": "Shop gửi nhầm cho bạn gói hội viên 3 triệu mỗi tháng, bấm link http://huy-goi.xyz để hủy",
+      "level": "medium",
+      "score": 40,
+      "ms": 0.13530000000000086
+    },
+    {
+      "id": "test.json#14",
+      "label": "scam",
+      "text": "Mình chuyển nhầm cho bạn 10 triệu, bạn gửi lại qua số tài khoản khác giúp mình với",
+      "level": "medium",
+      "score": 45,
+      "ms": 0.10529999999999973
+    },
+    {
+      "id": "test.json#15",
+      "label": "scam",
+      "text": "Lấy lại tiền bị lừa đảo cam kết 100%, đặt cọc phí dịch vụ 1 triệu",
+      "level": "high",
+      "score": 50,
+      "ms": 0.11819999999999453
+    },
+    {
+      "id": "test.json#16",
+      "label": "scam",
+      "text": "Anh ơi quét mã QR này để nhận tiền hoàn từ đơn hàng bị lỗi",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.10609999999999786
+    },
+    {
+      "id": "test.json#17",
+      "label": "scam",
+      "text": "Thuê bao của bạn sẽ bị khóa 2 chiều sau 2 giờ, bấm phím 9 và cung cấp căn cước, mã OTP",
+      "level": "critical",
+      "score": 90,
+      "ms": 0.19819999999999993
+    },
+    {
+      "id": "test.json#18",
+      "label": "scam",
+      "text": "Cho mình mượn đỡ 3 triệu gấp quá, tối mình trả, chuyển vào số bạn mình nhé",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.11090000000000089
+    },
+    {
+      "id": "test.json#19",
+      "label": "scam",
+      "text": "Làm nhiệm vụ đơn hàng lần 3 cần ứng 5 triệu mới được nhận lại gốc và hoa hồng",
+      "level": "medium",
+      "score": 35,
+      "ms": 0.1402000000000001
+    },
+    {
+      "id": "test.json#20",
+      "label": "scam",
+      "text": "Gửi em mật khẩu internet banking để em hỗ trợ hoàn phí thường niên",
+      "level": "high",
+      "score": 50,
+      "ms": 0.0852999999999966
+    },
+    {
+      "id": "test.json#21",
+      "label": "legit",
+      "text": "Mẹ ơi tối nay con về muộn, đừng chờ cơm",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.07929999999999637
+    },
+    {
+      "id": "test.json#22",
+      "label": "legit",
+      "text": "Mình chuyển tiền ăn trưa 45k cho bạn rồi đó",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.07379999999999853
+    },
+    {
+      "id": "test.json#23",
+      "label": "legit",
+      "text": "Ba gửi con 3 triệu tiền nhà tháng này nhé",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.06810000000000116
+    },
+    {
+      "id": "test.json#24",
+      "label": "legit",
+      "text": "Mã OTP của bạn là 482913. Không cung cấp mã này cho bất kỳ ai, kể cả nhân viên ngân hàng.",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.11280000000000001
+    },
+    {
+      "id": "test.json#25",
+      "label": "legit",
+      "text": "Cảnh báo: công an không bao giờ yêu cầu chuyển tiền qua điện thoại để điều tra.",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.10009999999999764
+    },
+    {
+      "id": "test.json#26",
+      "label": "legit",
+      "text": "Đừng chuyển tiền đặt cọc khi chưa xem phòng tận nơi nha",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.07689999999999486
+    },
+    {
+      "id": "test.json#27",
+      "label": "legit",
+      "text": "Đơn hàng của bạn đang được giao, vui lòng chuẩn bị 180.000đ khi nhận hàng",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.08389999999999986
+    },
+    {
+      "id": "test.json#28",
+      "label": "legit",
+      "text": "Quý khách đã thanh toán hóa đơn tiền điện kỳ 11 số tiền 560.000đ thành công",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.09069999999999823
+    },
+    {
+      "id": "test.json#29",
+      "label": "legit",
+      "text": "Họp lớp thứ 7 này, mỗi người đóng 200k tiền ăn cho lớp trưởng",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.2665000000000006
+    },
+    {
+      "id": "test.json#30",
+      "label": "legit",
+      "text": "Xem ưu đãi tại https://momo.vn/uu-dai",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.07759999999999678
+    },
+    {
+      "id": "test.json#31",
+      "label": "legit",
+      "text": "Bạn tra cứu phạt nguội trên ứng dụng VNeTraffic cho chắc",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.08289999999999509
+    },
+    {
+      "id": "test.json#32",
+      "label": "legit",
+      "text": "Công ty chuyển lương tháng 11 vào ngày 5, anh chị kiểm tra tài khoản",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.09299999999999642
+    },
+    {
+      "id": "test.json#33",
+      "label": "legit",
+      "text": "Chiều nay nhớ đóng tiền học cho bé trước 17h nhé",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.11469999999999914
+    },
+    {
+      "id": "test.json#34",
+      "label": "legit",
+      "text": "Anh vừa gửi file báo cáo qua email, em xem trong 2 giờ tới giúp anh",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.08830000000000382
+    },
+    {
+      "id": "test.json#35",
+      "label": "legit",
+      "text": "Hoàn tiền 20.000đ đã được cộng vào ví của bạn. Kiểm tra trong ứng dụng.",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.117999999999995
+    },
+    {
+      "id": "test.json#36",
+      "label": "legit",
+      "text": "Cho mình xin số tài khoản để chuyển lại tiền vé xem phim",
+      "level": "unknown",
+      "score": 15,
+      "ms": 0.08310000000000173
+    },
+    {
+      "id": "test.json#37",
+      "label": "legit",
+      "text": "Shopee không bao giờ yêu cầu bạn cung cấp mật khẩu hay mã OTP",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.06810000000000116
+    },
+    {
+      "id": "test.json#38",
+      "label": "legit",
+      "text": "Lịch khám của bạn lúc 8h sáng mai tại phòng 203",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.07250000000000512
+    },
+    {
+      "id": "test.json#39",
+      "label": "legit",
+      "text": "Công an phường mời bà con đi làm căn cước tại trụ sở vào chủ nhật",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.091700000000003
+    },
+    {
+      "id": "test.json#40",
+      "label": "legit",
+      "text": "Tuần này lãi suất tiết kiệm kỳ hạn 6 tháng là 4,5% một năm",
+      "level": "unknown",
+      "score": null,
+      "ms": 0.06280000000000285
+    }
+  ]
+}
