@@ -1,0 +1,11 @@
+{
+  "input_type": "qr",
+  "content": "Bảng thông tin thanh toán của Quán Phở Demo: Vietcombank, STK 0011001234567, chủ TK PHO DEMO. Mã QR dán trên bàn được quét ra chuỗi bên dưới.",
+  "qr_payload": "00020101021138570010A00000072701270006970407011319039999888870208QRIBFTTA53037045802VN5912NGUYEN VAN X6006HA NOI6304F829",
+  "expected_recipient": {
+    "bank_bin": "970436",
+    "account": "0011001234567",
+    "name": "PHO DEMO"
+  },
+  "source": "web"
+}
