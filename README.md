@@ -1,44 +1,83 @@
 # ShieldMate — frontend demo
 
-Mobile-first React/Vite frontend for the ShieldMate contest prototype. It is an independent student project and is not an official MoMo service.
+Mobile-first React/Vite frontend for the ShieldMate contest prototype. It is an independent student project, not an official MoMo service, and is not integrated with MoMo systems.
 
-## Run locally
+## Run, test, build
 
 ```bash
 npm install
 npm run dev
-```
-
-## Build for Vercel or Cloudflare Pages
-
-```bash
+npm test
 npm run build
 ```
 
-The static site is emitted to `dist/`. Use `npm run build` as the build command and `dist` as the output directory. `vercel.json` and `public/_redirects` provide SPA fallbacks for Vercel and Cloudflare Pages.
+The static site is emitted to `dist/`.
 
-## API contract expected by the frontend
+## Deploy to Cloudflare Pages (frontend and API)
 
-The adapter in `src/lib/api.js` sends:
-
-```json
-{
-  "input_type": "message",
-  "content": "...",
-  "source": "web"
-}
+```bash
+npm run deploy
 ```
 
-to `POST /api/analyze`. Set `VITE_API_BASE_URL` when the API is hosted on a different origin. The response can use `risk_level`, `risk_score`, `headline`, `summary`, `evidence`, `recommendations`, `trusted_contact_message`, and `trace`; the frontend normalizes common field aliases in one adapter.
+This runs the tests, builds with `.env.cloudflare` (API enabled) and publishes `dist/` plus `functions/`.
 
-Copy `.env.example` to `.env.local` to configure the API origin for local development. Do not put private API credentials in `VITE_*` variables; those values are included in the browser bundle.
+## Backend
 
-The four one-click scenarios are local, synthetic fixtures. They do not call a model and the UI labels them as simulated. Manual analysis requires the backend endpoint and displays a clear connection error if it is unavailable.
+`functions/api/analyze.js` serves `POST /api/analyze` on the same origin. It runs the shared rules in `src/lib/rules.js` and checks up to 5 links against Google Safe Browsing v5 and URLhaus (`server/linkReputation.js`). Only links are sent to those services, without user info or fragment (query strings are kept). This code does not store or log content, and never opens submitted links.
+
+Both lookups are optional. Add the keys as Pages secrets, then redeploy:
+
+```bash
+npx wrangler pages secret put GOOGLE_SAFE_BROWSING_KEY --project-name momo-shieldmate
+npx wrangler pages secret put URLHAUS_AUTH_KEY --project-name momo-shieldmate
+```
+
+For local runs put the same names in `.dev.vars` (ignored by git) and use `npm run dev:cf`.
+
+Safe Browsing is for non-commercial use; use Web Risk for a commercial product. There is no authentication or rate limiting yet: add rate limiting before sharing widely, because anonymous requests consume the API quota.
+
+Not implemented: AI model, phone or account lookup, image and audio analysis, QR payload parsing.
+
+`vercel.json` and `public/_redirects` provide SPA fallbacks.
+
+## What works and what does not
+
+| Capability | Without an API (`npm run build`) |
+| --- | --- |
+| Text, link and QR-text check | On-device keyword and link rules (`src/lib/rules.js`), no AI |
+| 10 one-click scenarios | Synthetic fixtures, labelled as simulated |
+| Verification questions, share message, report draft, voice warning | Work in the browser |
+| Image, audio, multi-image analysis | Not implemented |
+| OSINT lookup | Not implemented |
+
+Rule weights and demo scores are not calibrated. Precision, recall and false-positive rate have not been measured on a labelled dataset. A result with no matching rule is shown as "not enough to assess", never as safe.
+
+## API contract
+
+Set `VITE_API_BASE_URL` (other origin) or `VITE_API_ENABLED=true` (same origin) at build time. The adapter in `src/lib/api.js` sends `POST /api/analyze`:
+
+```json
+{ "input_type": "message", "content": "...", "source": "web" }
+```
+
+Response fields, all optional except that at least one of `risk_level`, `risk_score` or `evidence` is required:
+
+- `risk_level` (`low`, `medium`, `high`, `critical`), `risk_score` 0–100, `confidence` 0–100 or 0–1
+- `category`, `headline`, `summary`
+- `evidence[]` `{ quote, signal, points }`
+- `breakdown` `{ rules, osint, behavior }`
+- `osint` `{ status: exact | partial | unverified | none | not_run, detail }`
+- `recommendations[]`, `questions[]`, `timeline[]` `{ stage, detail, state: seen | next }`
+- `trusted_contact_message`, `trace[]` `{ stage, status, detail }`
+
+If level and score disagree, the UI shows the more severe one with a warning. Send `osint.status = exact` only for a full identifier match.
+
+Do not put private API credentials in `VITE_*` variables; they are included in the browser bundle.
 
 ## Safety and privacy notes
 
-- The frontend does not persist an input history.
-- Once connected, manually submitted content is sent to the team's API. Do not submit OTPs, passwords, account credentials, or personal identifiers.
-- The QR example is synthetic and compares a payload with a pre-registered demo account. A valid CRC does not establish who owns the destination account.
-- The app does not authenticate bank receipts or assert that a transfer happened. Users should verify the balance or transaction in the official banking app.
-- Contact sharing is user initiated through the device share sheet; the app does not send messages automatically.
+- The frontend does not persist input history.
+- With an API enabled, submitted content is sent to the team's server. Do not submit OTPs, passwords or personal identifiers.
+- The report draft and share message are never sent automatically.
+- Voice warnings use the browser's speech engine; some engines process text online.
+- The app does not authenticate bank receipts. Verify balances in the official banking app.

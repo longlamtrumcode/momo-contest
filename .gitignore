@@ -52,3 +52,6 @@ lerna-debug.log*
 *.swp
 *.swo
 *.log
+# Wrangler cache and local secrets
+.wrangler/
+.dev.vars*

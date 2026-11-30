@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/app.test.js tests/server.test.js",
+    "build:cf": "vite build --mode cloudflare",
+    "dev:cf": "npm run build:cf && npx wrangler pages dev dist --compatibility-date=2026-11-01",
+    "deploy": "npm test && npm run build:cf && npx wrangler pages deploy dist --project-name momo-shieldmate --branch main"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
