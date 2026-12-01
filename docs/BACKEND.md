@@ -40,7 +40,7 @@ input (chữ | link | chuỗi QR | ảnh) ──► Guardrail ──► Kiểm t
 | `docs/BENCHMARK.md` | Số đo cho slide (Rules; Rules+AI chờ chạy có khóa) |
 | `docs/API_CONTRACT.md`, `docs/api/*.json` | Hợp đồng API và file mẫu Input/Output |
 
-Biến môi trường server: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (mặc định `claude-opus-5-5`), `ANTHROPIC_EFFORT` (mặc định `low`), `AI_TIMEOUT_MS` (mặc định 25000), `AI_DISABLED=true`, `GOOGLE_SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`.
+Biến môi trường server: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (mặc định `claude-opus-5-5`), `ANTHROPIC_EFFORT` (mặc định `low`), `AI_TIMEOUT_MS` (mặc định 25000), `AI_DISABLED=true`, `GEMINI_API_KEY` (dùng Gemini thay Claude khi không có `ANTHROPIC_API_KEY`), `GEMINI_MODEL` (mặc định `gemini-2.5-flash`), `AI_PROVIDER` (`anthropic`|`gemini`, ép chọn), `GOOGLE_SAFE_BROWSING_KEY`, `URLHAUS_AUTH_KEY`.
 
 ## File đã đụng
 

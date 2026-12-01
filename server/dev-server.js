@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { onRequest } from '../functions/api/analyze.js';
+import { aiProvider } from './ai.js';
 
 const env = { ...process.env };
 for (const file of ['.dev.vars', '.env']) {
@@ -31,5 +32,5 @@ createServer(async (req, res) => {
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(port, () => {
-  console.log(`ShieldMate API on http://localhost:${port}/api/analyze · AI ${env.ANTHROPIC_API_KEY ? `on (${env.ANTHROPIC_MODEL || 'claude-opus-5-5'})` : 'off (no ANTHROPIC_API_KEY)'}`);
+  console.log(`ShieldMate API on http://localhost:${port}/api/analyze · AI ${aiProvider(env) ? `on (${aiProvider(env) === 'gemini' ? env.GEMINI_MODEL || 'gemini-2.5-flash' : env.ANTHROPIC_MODEL || 'claude-opus-5-5'})` : 'off (no ANTHROPIC_API_KEY / GEMINI_API_KEY)'}`);
 });

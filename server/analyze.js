@@ -98,7 +98,7 @@ export async function runAnalysis(request, env = {}) {
   let ai = null;
   let aiError = null;
   if (!aiRun) {
-    trace.push({ stage: 'Mô hình AI', status: 'Không chạy', detail: request.useAi ? 'Chưa cấu hình ANTHROPIC_API_KEY.' : 'Client tắt AI (options.use_ai=false).', ms: 0 });
+    trace.push({ stage: 'Mô hình AI', status: 'Không chạy', detail: request.useAi ? 'Chưa cấu hình ANTHROPIC_API_KEY hoặc GEMINI_API_KEY.' : 'Client tắt AI (options.use_ai=false).', ms: 0 });
   } else if (aiRun.error) {
     aiError = aiRun.error?.message ?? 'ai_error';
     trace.push({ stage: 'Mô hình AI', status: 'Lỗi, dùng kết quả quy tắc', detail: aiError.slice(0, 160), ms: aiRun.ms });
