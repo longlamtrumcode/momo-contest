@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { onRequest } from "../functions/api/analyze.js";
+import { onRequest as onCopilot } from "../functions/api/copilot.js";
 import { aiProvider } from "./ai.js";
 
 const env = { ...process.env };
@@ -18,7 +19,13 @@ const port = Number(process.env.PORT) || 8787;
 
 createServer(async (req, res) => {
 	const origin = "http://localhost";
-	if (req.url !== "/api/analyze") {
+	const handler =
+		req.url === "/api/analyze"
+			? onRequest
+			: req.url === "/api/copilot"
+				? onCopilot
+				: null;
+	if (!handler) {
 		res.writeHead(404).end();
 		return;
 	}
@@ -31,11 +38,11 @@ createServer(async (req, res) => {
 			? undefined
 			: Buffer.concat(chunks),
 	});
-	const response = await onRequest({ request, env });
+	const response = await handler({ request, env });
 	res.writeHead(response.status, Object.fromEntries(response.headers));
 	res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(port, () => {
 	console.log(
-		`ShieldMate API on http://localhost:${port}/api/analyze · AI ${aiProvider(env) ? `on (${aiProvider(env) === "gemini" ? env.GEMINI_MODEL || "gemini-flash-latest" : env.ANTHROPIC_MODEL || "claude-opus-5-5"})` : "off (no ANTHROPIC_API_KEY / GEMINI_API_KEY)"}`,
+		`ShieldMate API on http://localhost:${port}/api/analyze (+ /api/copilot) · AI ${aiProvider(env) ? `on (${aiProvider(env) === "gemini" ? env.GEMINI_MODEL || "gemini-flash-latest" : env.ANTHROPIC_MODEL || "claude-opus-5-5"})` : "off (no ANTHROPIC_API_KEY / GEMINI_API_KEY)"}`,
 	);
 });
