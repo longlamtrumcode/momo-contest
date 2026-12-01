@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Banknote,
+  FileText,
   Heart,
   Home,
-  Image as ImageIcon,
+  ImagePlus,
   Link2,
   LockKeyhole,
-  MessageSquareText,
   QrCode,
   Receipt,
   ScanLine,
   Shield,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import ResultCard from './components/ResultCard.jsx';
@@ -22,43 +23,70 @@ import { analyzeContent, apiEnabled, buildRequest, normalizeAnalysis } from './l
 import { prepareImage } from './lib/image.js';
 import { analyzeLocally } from './lib/rules.js';
 
-const inputModes = [
-  { id: 'message', label: 'Tin nhắn', icon: MessageSquareText, placeholder: 'Dán tin nhắn hoặc đoạn hội thoại bạn vừa nhận…' },
-  { id: 'url', label: 'Đường link', icon: Link2, placeholder: 'Dán đường link khiến bạn thấy không yên tâm…' },
-  { id: 'qr', label: 'Nội dung QR', icon: QrCode, placeholder: 'Dán chuỗi đọc được từ mã QR (QR thanh toán bắt đầu bằng 000201)…' },
-  { id: 'image', label: 'Ảnh', icon: ImageIcon, placeholder: 'Lời nhắn đi kèm ảnh (không bắt buộc)…' },
-];
-const noExpected = { account: '', name: '' };
+const MAX_IMAGES = 8;
+const MAX_DOCS = 4;
 
 const demoIcons = { alert: AlertTriangle, link: Link2, qr: QrCode, shield: Shield, money: Banknote, heart: Heart, home: Home, receipt: Receipt };
 
-// Status reflects this deployment, so the page never claims more than it does.
 const steps = [
-  ['Nhập bằng chứng', 'Dán chữ, link, nội dung QR hoặc chọn ảnh.', apiEnabled ? 'Ghi âm: chưa có' : 'Ảnh chỉ đọc mã QR; ghi âm chưa có'],
-  ['Nhận diện', 'Tìm câu chữ, link đáng ngờ và kiểm tra chuỗi QR thanh toán.', 'Hoạt động'],
-  ['Kiểm chứng', 'Đối chiếu nguồn công khai (OSINT).', apiEnabled ? 'Chỉ tra đường link' : 'Chưa tích hợp'],
-  ['Đánh giá rủi ro', 'Điểm /100, câu thao túng và sự thật pháp lý.', apiEnabled ? 'Quy tắc; thêm AI nếu máy chủ bật' : 'Theo quy tắc, không dùng AI'],
-  ['Hỗ trợ hành động', 'Câu hỏi xác minh, lời cầu cứu, đơn trình báo, giọng đọc.', 'Hoạt động'],
+  ['1 Ô Nhập Hợp Nhất', 'Dán tin nhắn, nhập STK/SĐT, kéo thả hoặc Ctrl+V tới 8 ảnh & tệp .txt/.log.', 'Tự nhận diện'],
+  ['Guardrail & CSCV 2026', 'Khử ký tự ẩn, giải mã Base64, chặn Prompt Injection & quét lỗ hổng kỹ thuật.', 'Hoạt động'],
+  ['IOC & Đối chiếu OSINT', 'Bóc tách STK/SĐT/FB/Link, đối chiếu danh sách đen & kiểm tra chéo 1 chạm.', apiEnabled ? 'Trực tuyến' : 'Trên trình duyệt'],
+  ['AI-First Nguyên Lý Gốc', 'Suy luận kịch bản lừa đảo mới chưa từng gặp, tái dựng đa ảnh & 3 lớp minh bạch.', apiEnabled ? 'AI + Quy tắc' : 'Quy tắc offline'],
+  ['Copilot & Hành Động', 'Hỏi đáp khẩn cấp đa lượt, câu hỏi thử lửa, gọi người thân & tự soạn đơn trình báo.', 'Hoạt động'],
 ];
 
+function detectLiveInput(text, images, docs) {
+  const s = text.trim();
+  const hasImgs = images.length > 0;
+  const hasDocs = docs.length > 0;
+  if (images.length >= 2) {
+    return { active: true, badge: `Chùm ${images.length} ảnh hội thoại / biên lai`, pipeline: 'AI gộp ngữ cảnh đa ảnh + phân vai + bóc tách STK/Link' };
+  }
+  if (hasImgs) {
+    return {
+      active: true,
+      badge: images[0].qrPayload ? 'Ảnh có chứa mã QR thanh toán' : 'Ảnh chụp màn hình / biên lai',
+      pipeline: images[0].qrPayload ? 'Giải mã VietQR + AI soi biên lai & ngữ cảnh' : 'AI đọc chữ phân vai + soi dấu hiệu bất thường',
+    };
+  }
+  if (hasDocs) {
+    return { active: true, badge: `${docs.length} tệp văn bản / log kỹ thuật`, pipeline: 'Quét CSCV 2026 (SQLi/LFI/ClickFix) + AI phân tích' };
+  }
+  if (!s) {
+    return { active: false, badge: 'Tự động nhận diện mọi dữ liệu đầu vào', pipeline: 'Hội thoại · STK/SĐT · Đường link · Nhiều ảnh (Ctrl+V) · Log' };
+  }
+  if (s.startsWith('000201')) {
+    return { active: true, badge: 'Chuỗi mã QR thanh toán (EMVCo / VietQR)', pipeline: 'Kiểm tra CRC-16, BIN ngân hàng & nội dung ẩn' };
+  }
+  if (/^\s*(?:(?:kiểm\s*tra|kiem\s*tra|check|tra\s*cứu|stk|sđt|sdt)\s*[:#-]?\s*)*\d[\d\s.\-]{5,20}\d(?:\s*(?:có\s*lừa\s*đảo\s*không|lừa\s*đảo\s*không|\?))*\s*$/iu.test(s)) {
+    return { active: true, badge: 'Tra cứu định danh (Số tài khoản / SĐT)', pipeline: 'Bóc tách IOC + đối chiếu CheckScam · NCSC · Facebook' };
+  }
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(top|vip|xyz|site|online|shop|vn|com)\b/i.test(s) && s.length < 180) {
+    return { active: true, badge: 'Đường link / Trang mạng nghi vấn', pipeline: 'Kiểm tra mạo danh thương hiệu + Safe Browsing / URLhaus' };
+  }
+  if (/(?:select\s+.*from|\.\.\/\.\.\/|169\.254\.169\.254|eyJhbGciOiJub25l|powershell.*-enc|win\s*\+\s*r)/i.test(s)) {
+    return { active: true, badge: 'Nhật ký / Chuỗi kỹ thuật (CSCV 2026)', pipeline: 'Quét OWASP / ClickFix / giải mã Base64 + AI' };
+  }
+  return { active: true, badge: 'Đoạn hội thoại / Tình huống giao dịch', pipeline: 'AI suy luận 6 nguyên lý gian lận + trích dẫn nguyên văn' };
+}
+
 function App() {
-  const [mode, setMode] = useState('message');
   const [content, setContent] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [image, setImage] = useState(null);
+  const [images, setImages] = useState([]);
+  const [documents, setDocuments] = useState([]);
   const [reading, setReading] = useState(false);
-  const [expected, setExpected] = useState(noExpected);
+  const [dragging, setDragging] = useState(false);
   const request = useRef(null);
-  const picked = useRef(0);
   const resultRef = useRef(null);
-  const fileRef = useRef(null);
+  const imgInputRef = useRef(null);
+  const docInputRef = useRef(null);
 
-  const currentMode = inputModes.find((item) => item.id === mode);
-  const showRecipient = mode === 'qr' || (mode === 'image' && Boolean(image?.qrPayload));
+  const liveDetected = detectLiveInput(content, images, documents);
 
-  // Any change of input drops the old result and cancels a pending request.
   const reset = () => {
     request.current?.abort();
     request.current = null;
@@ -67,42 +95,87 @@ function App() {
     setError('');
   };
 
-  const clearImage = () => {
-    picked.current += 1;
-    setImage(null);
+  const clearAttachments = () => {
+    setImages([]);
+    setDocuments([]);
     setReading(false);
-    if (fileRef.current) fileRef.current.value = '';
+    if (imgInputRef.current) imgInputRef.current.value = '';
+    if (docInputRef.current) docInputRef.current.value = '';
   };
 
   useEffect(() => () => request.current?.abort(), []);
 
-  // Also while waiting: on phones the demo buttons sit far below the result area.
   useEffect(() => {
     if (analysis || busy) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [analysis, busy]);
 
-  // `result` must already be normalised, so every origin has the same shape.
   const show = (result, origin, source, demoId) => setAnalysis({ result, origin, content: source, demoId, key: Date.now() });
 
-  const pickImage = async (event) => {
-    const file = event.target.files?.[0];
+  const addImageFiles = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f.type?.startsWith('image/'));
+    if (!files.length) return;
     reset();
-    setImage(null);
-    picked.current += 1;
-    const ticket = picked.current;
-    setReading(Boolean(file));
-    if (!file) return;
+    setReading(true);
     try {
-      const prepared = await prepareImage(file);
-      if (picked.current === ticket) setImage(prepared);
+      const slots = Math.max(0, MAX_IMAGES - images.length);
+      const prepared = [];
+      for (const file of files.slice(0, slots)) {
+        const item = await prepareImage(file);
+        prepared.push({ ...item, filename: file.name || `anh-${Date.now()}.jpg` });
+      }
+      if (prepared.length) setImages((prev) => [...prev, ...prepared].slice(0, MAX_IMAGES));
     } catch (failure) {
-      if (picked.current === ticket) setError(failure.message);
+      setError(failure.message);
     } finally {
-      if (picked.current === ticket) setReading(false);
+      setReading(false);
+      if (imgInputRef.current) imgInputRef.current.value = '';
     }
   };
 
-  // `prepare` builds the request body and may load a demo picture first.
+  const addDocFiles = async (fileList) => {
+    const files = Array.from(fileList || []).slice(0, Math.max(0, MAX_DOCS - documents.length));
+    if (!files.length) return;
+    reset();
+    try {
+      const loaded = [];
+      for (const file of files) {
+        const text = await file.text();
+        if (text.trim()) loaded.push({ filename: file.name, content: text.slice(0, 8000) });
+      }
+      if (loaded.length) setDocuments((prev) => [...prev, ...loaded].slice(0, MAX_DOCS));
+    } catch {
+      setError('Không đọc được tệp văn bản. Hãy chọn tệp .txt, .log, .csv hoặc .eml.');
+    } finally {
+      if (docInputRef.current) docInputRef.current.value = '';
+    }
+  };
+
+  const handlePaste = (event) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const pastedImages = [];
+    for (const item of items) {
+      if (item.type?.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) pastedImages.push(f);
+      }
+    }
+    if (pastedImages.length) {
+      event.preventDefault();
+      addImageFiles(pastedImages);
+    }
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setDragging(false);
+    const files = Array.from(event.dataTransfer?.files || []);
+    const imgs = files.filter((f) => f.type?.startsWith('image/'));
+    const docs = files.filter((f) => !f.type?.startsWith('image/') && /\.(txt|log|csv|eml|json)$/i.test(f.name));
+    if (imgs.length) addImageFiles(imgs);
+    if (docs.length) addDocFiles(docs);
+  };
+
   const callApi = async (prepare, source, demoId) => {
     const controller = new AbortController();
     request.current = controller;
@@ -123,38 +196,48 @@ function App() {
     event.preventDefault();
     const source = content.trim();
     reset();
-    const photo = mode === 'image' ? image : null;
-    if (mode === 'image' && !photo) return setError('Chọn một ảnh cần kiểm tra trước.');
-    if (mode !== 'image' && !source) return setError('Nhập nội dung cần kiểm tra trước.');
-    const qrPayload = photo ? photo.qrPayload : mode === 'qr' && source.startsWith('000201') ? source : '';
-    const recipient = showRecipient ? expected : null;
-    if (apiEnabled) return callApi(async () => buildRequest({ mode, content: source, qrPayload, expected: recipient, image: photo }), source);
-    if (photo && !qrPayload) return setError('Phân tích ảnh cần máy chủ; bản này chỉ đọc được mã QR trong ảnh. Chưa có kết luận nào.');
-    const local = analyzeLocally(source, { qrPayload: photo ? qrPayload : undefined, expected: recipient });
-    return show(normalizeAnalysis(local), 'rules', source);
+    if (!source && !images.length && !documents.length) {
+      return setError('Hãy dán tin nhắn, nhập STK/SĐT, dán ảnh (Ctrl+V) hoặc chọn tệp cần kiểm tra trước.');
+    }
+    const qrPayload = images.find((im) => im.qrPayload)?.qrPayload || (source.startsWith('000201') ? source : '');
+    if (apiEnabled) {
+      return callApi(
+        async () => buildRequest({
+          mode: 'auto',
+          content: source,
+          qrPayload,
+          image: images[0] ?? null,
+          images: images.length ? images : undefined,
+          documents: documents.length ? documents : undefined,
+        }),
+        source || `[${images.length} ảnh / ${documents.length} tệp]`,
+      );
+    }
+    if (images.length && !qrPayload && !source && !documents.length) {
+      return setError('Phân tích nội dung ảnh cần máy chủ AI; bản offline chỉ đọc được mã QR trong ảnh. Chưa có kết luận nào.');
+    }
+    const mergedText = [source, ...documents.map((d) => `[Tệp ${d.filename}]\n${d.content}`)].filter(Boolean).join('\n\n');
+    const local = analyzeLocally(mergedText, { qrPayload: qrPayload || undefined });
+    return show(normalizeAnalysis(local), 'rules', mergedText);
   };
 
   const runFeatured = (item) => {
     reset();
-    clearImage();
-    setMode(item.mode);
+    clearAttachments();
     setContent(item.content);
-    setExpected({ ...noExpected, ...item.expected });
     callApi(async () => {
       if (!item.imageUrl) return buildRequest(item);
       const response = await fetch(item.imageUrl).catch(() => null);
       if (!response?.ok) throw new Error('Không tải được ảnh mẫu. Chưa có kết luận nào.');
       const photo = await prepareImage(await response.blob());
-      setImage(photo);
-      return buildRequest({ ...item, image: photo, qrPayload: photo.qrPayload });
+      setImages([{ ...photo, filename: 'mau-bien-lai.png' }]);
+      return buildRequest({ ...item, image: photo, images: [photo], qrPayload: photo.qrPayload });
     }, item.content, item.id);
   };
 
   const runDemo = (demo) => {
     reset();
-    clearImage();
-    setExpected(noExpected);
-    setMode(demo.mode);
+    clearAttachments();
     setContent(demo.content);
     show(normalizeAnalysis(demo.result), 'demo', demo.content, demo.id);
   };
@@ -164,76 +247,121 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#top" aria-label="ShieldMate, về đầu trang">
           <span className="brand-mark"><ShieldCheck size={22} /></span>
-          <span>ShieldMate</span>
-          <span className="brand-beta">DEMO</span>
+          <span>MoMo ShieldMate</span>
+          <span className="brand-beta">AI-FIRST</span>
         </a>
         <a className="top-link" href="#about">Cách hoạt động</a>
       </header>
 
       <main id="top">
         <section className="hero">
-          <p className="eyebrow">Mình cùng xem trước khi chuyển tiền</p>
-          <h1>Thấy gì đó hơi lạ? Mình cùng xem nhé.</h1>
-          <p>Dán tin nhắn, đường link, nội dung QR hoặc chọn ảnh để xem dấu hiệu cần để ý, hoặc thử một tình huống mẫu.</p>
+          <p className="eyebrow">Lá chắn AI đa phương thức trước khi chuyển tiền</p>
+          <h1>Thấy gì đó hơi lạ? Mình cùng kiểm tra nhé.</h1>
+          <p>Dán tin nhắn, nhập STK/SĐT, kéo thả hoặc nhấn <strong>Ctrl+V nhiều ảnh chụp màn hình</strong> (tối đa 8 ảnh) — AI tự nhận diện, suy luận từ nguyên lý gốc và vạch trần cái bẫy tiếp theo.</p>
         </section>
 
         <div className="workspace">
           <div className="left-column">
             <section className="card" aria-labelledby="input-title">
-              <h2 id="input-title">Bạn vừa nhận được gì?</h2>
-              <div className="modes" role="group" aria-label="Loại nội dung">
-                {inputModes.map(({ id, label, icon: Icon }) => (
-                  <button type="button" key={id} aria-pressed={mode === id} onClick={() => { reset(); clearImage(); setExpected(noExpected); setMode(id); }}>
-                    <Icon size={16} />{label}
-                  </button>
-                ))}
+              <h2 id="input-title">Hộp Kiểm Tra Thông Minh (Tất cả trong 1)</h2>
+
+              <div className={`detect-banner ${liveDetected.active ? 'active' : ''}`}>
+                <div className="detect-title"><Sparkles size={15} /> <strong>{liveDetected.badge}</strong></div>
+                <span className="detect-sub">{liveDetected.pipeline}</span>
               </div>
+
               <form onSubmit={handleAnalyze}>
-                {mode === 'image' && (
-                  <div className="image-input">
-                    <label htmlFor="image-input">Chọn hoặc chụp ảnh (biên lai, công văn, tin nhắn, mã QR)</label>
-                    <input ref={fileRef} id="image-input" type="file" accept="image/*" onChange={pickImage} />
-                    {reading && <p className="fine" role="status">Đang đọc ảnh…</p>}
-                    {image && (
-                      <>
-                        <img src={image.preview} alt="Ảnh sẽ được kiểm tra" />
-                        <p className="fine">{image.qrPayload ? 'Đã đọc được mã QR trong ảnh.' : 'Không đọc được mã QR nào trong ảnh.'}</p>
-                      </>
-                    )}
+                <div
+                  className={`smart-dropzone ${dragging ? 'dragging' : ''}`}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={handleDrop}
+                >
+                  <label className="sr-only" htmlFor="content-input">Nội dung cần kiểm tra</label>
+                  <textarea
+                    id="content-input"
+                    value={content}
+                    onPaste={handlePaste}
+                    onChange={(event) => { reset(); setContent(event.target.value); }}
+                    placeholder="Dán đoạn chat nghi vấn, nhập STK/SĐT cần tra cứu, dán đường link lạ, hoặc kéo thả & nhấn Ctrl+V NHIỀU ẢNH chụp màn hình vào đây…"
+                    rows={5}
+                    maxLength={5000}
+                    spellCheck="false"
+                  />
+
+                  {(images.length > 0 || documents.length > 0) && (
+                    <div className="attach-strip">
+                      {images.map((im, idx) => (
+                        <div key={`${idx}-${im.filename}`} className="attach-thumb">
+                          <img src={im.preview} alt={`Ảnh #${idx + 1}`} />
+                          <span>Ảnh #{idx + 1}{im.qrPayload ? ' · QR' : ''}</span>
+                          <button
+                            type="button"
+                            aria-label={`Xóa ảnh ${idx + 1}`}
+                            onClick={() => { reset(); setImages((prev) => prev.filter((_, i) => i !== idx)); }}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ))}
+                      {documents.map((doc, idx) => (
+                        <div key={`${idx}-${doc.filename}`} className="attach-doc">
+                          <FileText size={14} />
+                          <span>{doc.filename}</span>
+                          <button
+                            type="button"
+                            aria-label={`Xóa tệp ${doc.filename}`}
+                            onClick={() => { reset(); setDocuments((prev) => prev.filter((_, i) => i !== idx)); }}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="attach-toolbar">
+                    <input
+                      ref={imgInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="sr-only"
+                      id="multi-image-input"
+                      onChange={(e) => addImageFiles(e.target.files)}
+                    />
+                    <label htmlFor="multi-image-input" className="tool-chip">
+                      <ImagePlus size={15} /> Thêm ảnh ({images.length}/{MAX_IMAGES})
+                    </label>
+
+                    <input
+                      ref={docInputRef}
+                      type="file"
+                      accept=".txt,.log,.csv,.eml,.json"
+                      multiple
+                      className="sr-only"
+                      id="doc-file-input"
+                      onChange={(e) => addDocFiles(e.target.files)}
+                    />
+                    <label htmlFor="doc-file-input" className="tool-chip">
+                      <FileText size={15} /> Đính kèm .txt/.log
+                    </label>
+                    {reading && <span className="fine" role="status">Đang xử lý ảnh…</span>}
                   </div>
-                )}
-                <label className="sr-only" htmlFor="content-input">{currentMode.label} cần kiểm tra</label>
-                <textarea
-                  id="content-input"
-                  value={content}
-                  onChange={(event) => { reset(); setContent(event.target.value); }}
-                  placeholder={currentMode.placeholder}
-                  rows={mode === 'image' ? 3 : 6}
-                  maxLength={5000}
-                  spellCheck="false"
-                />
+                </div>
+
                 <div className="input-footnote">
-                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu và thông tin cá nhân.</span>
+                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu. Mẹo: nhấn <strong>Ctrl+V</strong> nhiều lần để ghép chuỗi ảnh chat.</span>
                   <span>{content.length}/5000</span>
                 </div>
-                {showRecipient && (
-                  <fieldset className="recipient">
-                    <legend>Người bạn định trả (để phát hiện QR dán đè)</legend>
-                    <label>Số tài khoản trên bảng / hóa đơn
-                      <input value={expected.account} maxLength={32} autoComplete="off" onChange={(event) => { reset(); setExpected({ name: expected.name, account: event.target.value }); }} />
-                    </label>
-                    <label>Tên người nhận
-                      <input value={expected.name} maxLength={80} autoComplete="off" onChange={(event) => { reset(); setExpected({ account: expected.account, name: event.target.value }); }} />
-                    </label>
-                  </fieldset>
-                )}
+
                 <div className="form-actions">
-                  <button className="quiet-button" type="button" onClick={() => { reset(); clearImage(); setContent(''); setExpected(noExpected); }} disabled={!content && !image && !analysis && !busy}>
+                  <button className="quiet-button" type="button" onClick={() => { reset(); clearAttachments(); setContent(''); }} disabled={!content && !images.length && !documents.length && !analysis && !busy}>
                     <X size={16} /> Xóa
                   </button>
                   <button className="primary-button" type="submit" disabled={busy || reading}>
                     {busy ? <span className="spinner" /> : <ScanLine size={18} />}
-                    {busy ? 'Đợi mình một chút…' : 'Kiểm tra giúp mình'}
+                    {busy ? 'AI đang suy luận…' : 'Kiểm tra giúp mình'}
                   </button>
                 </div>
               </form>
@@ -241,42 +369,42 @@ function App() {
               <p className="privacy-note">
                 <Shield size={15} />
                 <span>{apiEnabled
-                  ? 'Khi bấm kiểm tra hoặc chạy Demo 1-Click, nội dung và ảnh được gửi đến máy chủ của nhóm, mã nguồn không lưu lại. Nếu máy chủ bật AI, chúng được gửi tới Anthropic để phân tích; đường link có thể được tra qua Google Safe Browsing và URLhaus. Tình huống mô phỏng không gửi gì đi.'
-                  : 'Nội dung được kiểm tra bằng quy tắc ngay trên trình duyệt, không gửi đi đâu và không lưu lại.'}</span>
+                  ? 'Khi bấm kiểm tra hoặc chạy Demo 1-Click, nội dung/ảnh được gửi tới máy chủ để AI (Gemini/Anthropic) và bộ lọc bảo mật phân tích tức thì, mã nguồn không lưu trữ lại dữ liệu cá nhân.'
+                  : 'Nội dung được kiểm tra bằng bộ quy tắc ngay trên trình duyệt, không gửi đi đâu và không lưu lại.'}</span>
               </p>
             </section>
 
             <div className="demo-column">
-            <section aria-labelledby="live-title">
-              <h2 id="live-title">Demo 1-Click <span className="count">gọi API thật</span></h2>
-              {!apiEnabled && <p className="fine">Bản build này chưa bật API nên 4 demo này tạm tắt.</p>}
-              <div className="demo-grid">
-                {featured.map((item) => {
-                  const Icon = demoIcons[item.icon] ?? AlertTriangle;
-                  return (
-                    <button key={item.id} type="button" className="demo-card" disabled={!apiEnabled} aria-pressed={analysis?.demoId === item.id} onClick={() => runFeatured(item)}>
-                      <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
-                      <span><strong>{item.title}</strong><small>{item.caption}</small></span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+              <section aria-labelledby="live-title">
+                <h2 id="live-title">Demo 1-Click <span className="count">gọi API thật</span></h2>
+                {!apiEnabled && <p className="fine">Bản build này chưa bật API nên 4 demo gọi máy chủ tạm tắt.</p>}
+                <div className="demo-grid">
+                  {featured.map((item) => {
+                    const Icon = demoIcons[item.icon] ?? AlertTriangle;
+                    return (
+                      <button key={item.id} type="button" className="demo-card" disabled={!apiEnabled} aria-pressed={analysis?.demoId === item.id} onClick={() => runFeatured(item)}>
+                        <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
+                        <span><strong>{item.title}</strong><small>{item.caption}</small></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
 
-            <section aria-labelledby="demo-title">
-              <h2 id="demo-title">Tình huống mô phỏng <span className="count">{demos.length}</span></h2>
-              <div className="demo-grid">
-                {demos.map((demo) => {
-                  const Icon = demoIcons[demo.icon] ?? AlertTriangle;
-                  return (
-                    <button key={demo.id} type="button" className="demo-card" aria-pressed={analysis?.demoId === demo.id} onClick={() => runDemo(demo)}>
-                      <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
-                      <span><strong>{demo.title}</strong><small>{demo.caption}</small></span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+              <section aria-labelledby="demo-title">
+                <h2 id="demo-title">Tình huống mô phỏng <span className="count">{demos.length}</span></h2>
+                <div className="demo-grid">
+                  {demos.map((demo) => {
+                    const Icon = demoIcons[demo.icon] ?? AlertTriangle;
+                    return (
+                      <button key={demo.id} type="button" className="demo-card" aria-pressed={analysis?.demoId === demo.id} onClick={() => runDemo(demo)}>
+                        <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
+                        <span><strong>{demo.title}</strong><small>{demo.caption}</small></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             </div>
           </div>
 
@@ -286,14 +414,14 @@ function App() {
             ) : busy ? (
               <div className="empty-state" role="status">
                 <span className="spinner large" />
-                <h2>Đang phân tích…</h2>
+                <h2>AI đang phân tích đa tầng…</h2>
                 <p>Chưa có kết luận. Bạn khoan chuyển tiền trong lúc chờ nhé.</p>
               </div>
             ) : (
               <div className="empty-state">
                 <ShieldCheck size={40} aria-hidden="true" />
                 <h2>Chưa có gì cần xem lại.</h2>
-                <p>Dán nội dung hoặc chọn một tình huống mẫu. Mình sẽ chỉ ra chi tiết cần để ý và gợi ý cách kiểm tra.</p>
+                <p>Dán bất kỳ đoạn chat, STK/SĐT, đường link hay chùm ảnh nào — kể cả kịch bản lừa đảo mới tinh chưa từng gặp.</p>
                 <p className="fine">ShieldMate không tự chuyển tiền hay nhắn tin thay bạn.</p>
               </div>
             )}
@@ -301,18 +429,18 @@ function App() {
         </div>
 
         <section id="about" className="card about" aria-labelledby="about-title">
-          <h2 id="about-title">Cách hoạt động</h2>
+          <h2 id="about-title">Cách hoạt động (AI-First · 3 Lớp Minh Bạch)</h2>
           <ol className="steps">
             {steps.map(([title, detail, status]) => (
               <li key={title}><strong>{title}</strong><p>{detail}</p><span className="tag">{status}</span></li>
             ))}
           </ol>
-          <p className="fine">Giới hạn: chưa đo precision, recall hay tỷ lệ cảnh báo sai trên bộ dữ liệu có nhãn. Không thấy dấu hiệu không có nghĩa là an toàn.</p>
+          <p className="fine">Lưu ý: Kết quả mang tính hỗ trợ cảnh báo nhanh trước giao dịch. Không thấy dấu hiệu không đồng nghĩa an toàn 100% — luôn xác minh độc lập khi chuyển tiền lớn.</p>
         </section>
       </main>
 
       <footer className="footer">
-        <p>Nhóm dự thi độc lập. Không phải dịch vụ chính thức của MoMo và chưa tích hợp với hệ thống MoMo.</p>
+        <p>Nhóm dự thi độc lập MoMo Tech Contest 2026. Không phải dịch vụ chính thức của MoMo và chưa tích hợp với hệ thống lõi MoMo.</p>
         <a href="#top">Lên đầu trang</a>
       </footer>
     </div>

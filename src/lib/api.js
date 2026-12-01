@@ -138,10 +138,28 @@ export function normalizeAnalysis(payload) {
       .map((item) => ({ title: text(item.title), publisher: text(item.publisher), url: text(item.url) }))
       .filter((item) => item.title && item.url.startsWith('https://')),
     category: text(data.category, data.scenario),
+    detected_mode: text(data.detected_mode),
     headline: text(data.headline, data.title, data.classification) || 'Kết quả phân tích',
     summary: text(data.summary, data.explanation, data.reasoning) || 'Chưa có phần giải thích từ API.',
+    red_flags: strings(data.red_flags),
     warnings,
     evidence,
+    iocs: objects(data.iocs)
+      .map((item) => ({ kind: text(item.kind), value: text(item.value), status: text(item.status), note: text(item.note) }))
+      .filter((item) => item.kind && item.value),
+    osint_links: objects(data.osint_links)
+      .map((item) => ({ indicator: text(item.indicator), provider: text(item.provider), url: https(item.url), label: text(item.label) }))
+      .filter((item) => item.url && item.label),
+    live_osint_hits: objects(data.live_osint_hits)
+      .map((item) => ({ indicator: text(item.indicator), source: text(item.source), url: https(item.url), snippet: text(item.snippet), points: percent(item.points) }))
+      .filter((item) => item.snippet),
+    cyber_findings: objects(data.cyber_findings)
+      .map((item) => ({ code: text(item.code), category: text(item.category), title: text(item.title), severity: text(item.severity) || 'danger', cwe: text(item.cwe), evidence: text(item.evidence) }))
+      .filter((item) => item.title),
+    decoded_payloads: objects(data.decoded_payloads)
+      .map((item) => ({ encoded: text(item.encoded), decoded: text(item.decoded) }))
+      .filter((item) => item.decoded),
+    entity_warnings: strings(data.entity_warnings),
     breakdown: parts ? { rules: percent(parts.rules), osint: percent(parts.osint), behavior: percent(parts.behavior) } : null,
     osint: { status: Object.hasOwn(osintStatuses, status) ? status : 'unverified', detail: text(osint.detail) },
     recommendations: strings(data.recommendations ?? data.actions),
@@ -157,18 +175,46 @@ export function normalizeAnalysis(payload) {
   };
 }
 
-export function buildRequest({ mode, content = '', qrPayload, expected, image }) {
+export function buildRequest({ mode, content = '', qrPayload, expected, image, images, documents }) {
   const recipient = Object.fromEntries(['bank_bin', 'account', 'name']
     .map((key) => [key, expected?.[key]?.trim() ?? ''])
     .filter(([, value]) => value));
+  const cleanImages = Array.isArray(images) && images.length
+    ? images.slice(0, 8).map((im) => ({ media_type: im.media_type, data: im.data }))
+    : null;
+  const cleanDocs = Array.isArray(documents) && documents.length
+    ? documents.slice(0, 4).map((d) => ({ filename: d.filename, content: d.content }))
+    : null;
   return {
     input_type: mode,
     content: content.trim(),
     ...(qrPayload ? { qr_payload: qrPayload } : {}),
     ...(Object.keys(recipient).length ? { expected_recipient: recipient } : {}),
     ...(image ? { image: { media_type: image.media_type, data: image.data } } : {}),
+    ...(cleanImages ? { images: cleanImages } : {}),
+    ...(cleanDocs ? { documents: cleanDocs } : {}),
     source: 'web',
   };
+}
+
+export async function askCopilot({ question, result, signal }) {
+  const endpoint = `${API_BASE.replace(/\/$/, '')}/api/copilot`;
+  const timeout = AbortSignal.timeout(20000);
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question,
+      risk_level: result.risk_level,
+      risk_score: result.risk_score,
+      category: result.category,
+      summary: result.summary,
+      iocs: result.iocs ?? [],
+    }),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (!response.ok) throw new Error(errorMessage(response.status));
+  return response.json();
 }
 
 export function errorMessage(status) {

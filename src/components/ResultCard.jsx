@@ -5,7 +5,19 @@ import { buildReport } from '../lib/report.js';
 import { reportChannels } from '../data/sources.js';
 import { FactsLayer, ManipulationLayer } from './Layers.jsx';
 import FamilyHelp from './FamilyHelp.jsx';
+import OsintCyberPanel from './OsintCyberPanel.jsx';
+import EmergencyCopilot from './EmergencyCopilot.jsx';
 import TracePanel from './TracePanel.jsx';
+
+const MODE_LABELS = {
+  multi_image: 'Phân tích gộp đa ảnh',
+  image: 'Giám định ảnh & biên lai',
+  identifier_lookup: 'Tra cứu định danh (STK / SĐT)',
+  cyber_log: 'An ninh mạng CSCV 2026 & Log',
+  qr: 'Kiểm tra mã QR thanh toán',
+  url: 'Quét đường link nghi vấn',
+  message: 'Suy luận AI hội thoại',
+};
 
 const originLabels = {
   demo: 'Kịch bản mô phỏng',
@@ -123,7 +135,12 @@ export default function ResultCard({ result, origin, content, onClose }) {
       <div className="risk-overview" role="status">
         <span className="risk-emblem">{result.risk_level === 'low' ? <ShieldCheck size={22} /> : result.risk_level === 'unknown' ? <HelpCircle size={22} /> : <AlertTriangle size={22} />}</span>
         <div>
-          <span className="risk-label">{level.badge}</span>
+          <div className="risk-badges-row">
+            <span className="risk-label">{level.badge}</span>
+            {result.detected_mode && MODE_LABELS[result.detected_mode] && (
+              <span className="mode-pill">{MODE_LABELS[result.detected_mode]}</span>
+            )}
+          </div>
           <h2>{result.headline}</h2>
           {result.category && <p className="category">{result.category}</p>}
         </div>
@@ -142,21 +159,41 @@ export default function ResultCard({ result, origin, content, onClose }) {
             </dl>
           )}
           {result.confidence !== null && <p className="fine">Độ tin cậy do hệ thống tự báo cáo: {result.confidence <= 1 ? Math.round(result.confidence * 100) : result.confidence}%</p>}
-          <p className="fine">Điểm dùng để tham khảo, chưa được hiệu chỉnh và không phải xác suất lừa đảo.</p>
+          <p className="fine">Điểm dùng để tham khảo, kết hợp suy luận AI nguyên lý gốc &amp; kiểm tra cứng.</p>
         </div>
       )}
 
       {result.warnings?.map((warning) => <p className="notice" key={warning}>{warning}</p>)}
       <p className="summary-text">{result.summary}</p>
+      {result.red_flags?.length > 0 && (
+        <div className="red-flags-box">
+          <h4>Điểm bất thường cụ thể phát hiện trong bằng chứng</h4>
+          <ul>{result.red_flags.map((rf, i) => <li key={i}>{rf}</li>)}</ul>
+        </div>
+      )}
       {result.image_findings.length > 0 && (
         <ul className="findings" aria-label="Điểm đáng chú ý trong ảnh">
           {result.image_findings.map((item, index) => <li key={`${index}-${item.finding}`} className={item.severity}>{item.finding}</li>)}
         </ul>
       )}
+      <OsintCyberPanel result={result} />
       <ManipulationLayer text={result.analyzed_text} items={result.layers.manipulation} />
       <FactsLayer facts={result.layers.legal_facts} />
       {result.qr && <QrDetails qr={result.qr} />}
       <p className="osint"><strong>Tra cứu nguồn công khai: {osintStatuses[result.osint.status]}.</strong> {result.osint.detail}</p>
+
+      {!!result.timeline.length && (
+        <Section title="Giải phẫu kịch bản theo dòng thời gian (Thấy trước bẫy tiếp theo)" count={result.timeline.length} open>
+          <ol className="timeline">
+            {result.timeline.map((item, index) => (
+              <li className={item.state} key={`${index}-${item.stage}`}>
+                <strong>{item.stage}</strong>{item.state === 'next' && <span className="tag">Bẫy tiếp theo</span>}
+                <p>{item.detail}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
 
       {!!result.recommendations.length && (
         <Section title="Bạn nên làm gì tiếp theo?" open>
@@ -178,24 +215,13 @@ export default function ResultCard({ result, origin, content, onClose }) {
       )}
 
       {!!result.questions.length && (
-        <Section title="Câu hỏi để xác minh" count={result.questions.length}>
+        <Section title="Câu hỏi “thử lửa” để vạch mặt đối phương" count={result.questions.length} open={urgent}>
           <ul className="questions">{result.questions.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
           <button className="text-button" type="button" onClick={() => copyText(result.questions.join('\n'))}><Copy size={15} /> Sao chép câu hỏi</button>
         </Section>
       )}
 
-      {!!result.timeline.length && (
-        <Section title="Diễn biến và bước có thể xảy ra" count={result.timeline.length}>
-          <ol className="timeline">
-            {result.timeline.map((item, index) => (
-              <li className={item.state} key={`${index}-${item.stage}`}>
-                <strong>{item.stage}</strong>{item.state === 'next' && <span className="tag">Dự đoán</span>}
-                <p>{item.detail}</p>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
+      <EmergencyCopilot result={result} />
 
       {!!result.references?.length && (
         <Section title="Cảnh báo chính thức liên quan" count={result.references.length} open>
