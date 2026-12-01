@@ -32,6 +32,27 @@ function percent(value) {
   return Number.isFinite(number) && number >= 0 && number <= 100 ? number : null;
 }
 
+const count = (value) => {
+  const number = Number(value);
+  return value !== null && value !== undefined && Number.isFinite(number) && number >= 0 ? Math.round(number) : null;
+};
+const https = (value) => (text(value).startsWith('https://') ? text(value) : '');
+const objects = (value) => list(value).filter(isObject);
+
+// A highlight is only trusted when the offsets reproduce the quote exactly.
+function manipulationSpans(items, source) {
+  return objects(items)
+    .filter(({ quote, start, end }) => typeof quote === 'string' && quote
+      && Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && source.slice(start, end) === quote)
+    .map((item) => ({
+      quote: item.quote, start: item.start, end: item.end,
+      tactic: /^[a-z_]+$/.test(item.tactic) ? item.tactic : 'other',
+      tactic_label: text(item.tactic_label) || 'Thao túng khác',
+      explanation: text(item.explanation),
+      source: text(item.source) || 'rules',
+    }));
+}
+
 export function normalizeAnalysis(payload) {
   const data = payload?.result ?? payload?.data ?? payload;
   if (!isObject(data)) throw new Error('API trả về dữ liệu không hợp lệ. Chưa có kết luận nào.');
@@ -73,7 +94,41 @@ export function normalizeAnalysis(payload) {
       }
     : null;
 
+  // Not trimmed: the offsets in layers.manipulation count from the first character.
+  const analyzedText = typeof data.analyzed_text === 'string' ? data.analyzed_text : '';
+  const layers = isObject(data.layers) ? data.layers : {};
+  const risk = isObject(layers.risk) ? layers.risk : {};
+  const guard = isObject(data.guardrail) ? data.guardrail : null;
+
   return {
+    analyzed_text: analyzedText,
+    layers: {
+      risk: { score, level, confidence: percent(risk.confidence ?? data.confidence), engine: text(risk.engine, data.engine) },
+      manipulation: manipulationSpans(layers.manipulation, analyzedText),
+      legal_facts: objects(layers.legal_facts)
+        .map((item) => ({
+          id: text(item.id), statement: text(item.statement), source_title: text(item.source_title),
+          source_url: https(item.source_url), verified: item.verified === true, why_relevant: text(item.why_relevant),
+        }))
+        .filter((item) => item.statement),
+    },
+    qr_checks: objects(data.qr_checks)
+      .map((item) => ({ id: text(item.id), pass: item.pass === true, detail: text(item.detail), points: count(item.points) }))
+      .filter((item) => item.id || item.detail),
+    image_findings: objects(data.image_findings)
+      .map((item) => ({ finding: text(item.finding), severity: ['info', 'warning', 'danger'].includes(item.severity) ? item.severity : 'warning' }))
+      .filter((item) => item.finding),
+    guardrail: guard && {
+      injection_detected: guard.injection_detected === true,
+      patterns: strings(guard.patterns),
+      dropped_quotes: count(guard.dropped_quotes),
+      invisible_chars_removed: count(guard.invisible_chars_removed),
+    },
+    engine: text(data.engine),
+    model: text(data.model),
+    latency_ms: count(data.latency_ms),
+    ai_error: text(data.ai_error),
+    raw: data,
     risk_level: level,
     risk_score: score,
     confidence: percent(data.confidence),
@@ -97,12 +152,32 @@ export function normalizeAnalysis(payload) {
     trusted_contact_message: text(data.trusted_contact_message, data.share_message),
     trace: list(data.trace)
       .map((item) => (isObject(item)
-        ? { stage: text(item.stage, item.name, item.tool) || 'Bước xử lý', status: text(item.status, item.result) || 'Đã chạy', detail: text(item.detail, item.message) }
-        : { stage: 'Trace', status: 'Đã ghi', detail: text(item) })),
+        ? { stage: text(item.stage, item.name, item.tool) || 'Bước xử lý', status: text(item.status, item.result) || 'Đã chạy', detail: text(item.detail, item.message), ms: count(item.ms) }
+        : { stage: 'Trace', status: 'Đã ghi', detail: text(item), ms: null })),
   };
 }
 
-export async function analyzeContent({ content, mode, signal }) {
+export function buildRequest({ mode, content = '', qrPayload, expected, image }) {
+  const recipient = Object.fromEntries(['bank_bin', 'account', 'name']
+    .map((key) => [key, expected?.[key]?.trim() ?? ''])
+    .filter(([, value]) => value));
+  return {
+    input_type: mode,
+    content: content.trim(),
+    ...(qrPayload ? { qr_payload: qrPayload } : {}),
+    ...(Object.keys(recipient).length ? { expected_recipient: recipient } : {}),
+    ...(image ? { image: { media_type: image.media_type, data: image.data } } : {}),
+    source: 'web',
+  };
+}
+
+export function errorMessage(status) {
+  if (status === 429) return 'Bạn kiểm tra hơi nhanh, thử lại sau 1 phút. Chưa có kết luận nào.';
+  if (status === 413) return 'Nội dung hoặc ảnh quá lớn. Chưa có kết luận nào.';
+  return `Máy chủ trả về lỗi ${status}. Chưa có kết luận nào.`;
+}
+
+export async function analyzeContent({ request, signal }) {
   const endpoint = `${API_BASE.replace(/\/$/, '')}/api/analyze`;
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let response;
@@ -111,7 +186,7 @@ export async function analyzeContent({ content, mode, signal }) {
     response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input_type: mode, content, source: 'web' }),
+      body: JSON.stringify(request),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (response.ok) payload = await response.text();
@@ -122,7 +197,7 @@ export async function analyzeContent({ content, mode, signal }) {
       : 'Chưa kết nối được máy chủ phân tích. Chưa có kết luận nào.');
   }
 
-  if (!response.ok) throw new Error(`Máy chủ trả về lỗi ${response.status}. Chưa có kết luận nào.`);
+  if (!response.ok) throw new Error(errorMessage(response.status));
   try {
     payload = JSON.parse(payload);
   } catch {

@@ -3,6 +3,9 @@ import { AlertTriangle, Copy, FileText, HelpCircle, Share2, ShieldCheck, Volume2
 import { levels, osintStatuses } from '../lib/risk.js';
 import { buildReport } from '../lib/report.js';
 import { reportChannels } from '../data/sources.js';
+import { FactsLayer, ManipulationLayer } from './Layers.jsx';
+import FamilyHelp from './FamilyHelp.jsx';
+import TracePanel from './TracePanel.jsx';
 
 const originLabels = {
   demo: 'Kịch bản mô phỏng',
@@ -55,6 +58,8 @@ export default function ResultCard({ result, origin, content, onClose }) {
   const [status, setStatus] = useState('');
   const [draft, setDraft] = useState(null);
   const [speaking, setSpeaking] = useState(false);
+  const [tab, setTab] = useState('result');
+  const urgent = ['medium', 'high', 'critical'].includes(result.risk_level);
   const level = levels[result.risk_level];
   const shareText = result.trusted_contact_message || fallbackShare;
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -104,6 +109,17 @@ export default function ResultCard({ result, origin, content, onClose }) {
         <button className="icon-button" type="button" onClick={onClose} aria-label="Đóng kết quả"><X size={18} /></button>
       </div>
 
+      <div className="tabs" role="tablist" aria-label="Cách xem">
+        {[['result', 'Kết quả'], ['trace', 'AI Trace']].map(([id, label]) => (
+          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" hidden={tab !== 'trace'}>
+        {tab === 'trace' && <TracePanel result={result} origin={origin} />}
+      </div>
+
+      <div role="tabpanel" id="panel-result" aria-labelledby="tab-result" hidden={tab !== 'result'}>
       <div className="risk-overview" role="status">
         <span className="risk-emblem">{result.risk_level === 'low' ? <ShieldCheck size={22} /> : result.risk_level === 'unknown' ? <HelpCircle size={22} /> : <AlertTriangle size={22} />}</span>
         <div>
@@ -113,13 +129,15 @@ export default function ResultCard({ result, origin, content, onClose }) {
         </div>
       </div>
 
+      {urgent && <FamilyHelp message={shareText} />}
+
       {result.risk_score !== null && (
         <div className="score">
-          <div className="score-row"><span>{origin === 'demo' ? 'Điểm rủi ro minh họa' : 'Điểm rủi ro'}</span><strong>{result.risk_score}/100</strong></div>
+          <div className="score-row"><span><span className="layer-no">Lớp 1</span> {origin === 'demo' ? 'Điểm rủi ro minh họa' : 'Điểm rủi ro'}</span><strong>{result.risk_score}/100</strong></div>
           <div className="meter" aria-hidden="true"><span style={{ width: `${result.risk_score}%` }} /></div>
           {result.breakdown && (
             <dl className="breakdown">
-              {[['Quy tắc', result.breakdown.rules], ['OSINT', result.breakdown.osint], ['Hành vi', result.breakdown.behavior]]
+              {[['Quy tắc', result.breakdown.rules], ['OSINT', result.breakdown.osint], ['AI / hành vi', result.breakdown.behavior]]
                 .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
             </dl>
           )}
@@ -130,6 +148,13 @@ export default function ResultCard({ result, origin, content, onClose }) {
 
       {result.warnings?.map((warning) => <p className="notice" key={warning}>{warning}</p>)}
       <p className="summary-text">{result.summary}</p>
+      {result.image_findings.length > 0 && (
+        <ul className="findings" aria-label="Điểm đáng chú ý trong ảnh">
+          {result.image_findings.map((item, index) => <li key={`${index}-${item.finding}`} className={item.severity}>{item.finding}</li>)}
+        </ul>
+      )}
+      <ManipulationLayer text={result.analyzed_text} items={result.layers.manipulation} />
+      <FactsLayer facts={result.layers.legal_facts} />
       {result.qr && <QrDetails qr={result.qr} />}
       <p className="osint"><strong>Tra cứu nguồn công khai: {osintStatuses[result.osint.status]}.</strong> {result.osint.detail}</p>
 
@@ -222,13 +247,8 @@ export default function ResultCard({ result, origin, content, onClose }) {
         <p className="fine">Khẩn cấp: gọi <a href="tel:113">113</a>. Đã chuyển tiền: gọi ngay tổng đài chính thức của ngân hàng hoặc ví.</p>
       </div>
 
-      {!!result.trace.length && (
-        <Section title="Quá trình phân tích">
-          <ol className="trace">{result.trace.map((item, index) => <li key={`${index}-${item.stage}`}><strong>{item.stage}</strong> · {item.status}<p>{item.detail}</p></li>)}</ol>
-        </Section>
-      )}
-
       <p className="disclaimer">Đây chỉ là gợi ý từ bản thử nghiệm. Nếu còn phân vân, hãy hỏi người bạn tin tưởng hoặc liên hệ đơn vị qua kênh chính thức.</p>
+      </div>
     </div>
   );
 }
