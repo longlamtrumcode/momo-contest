@@ -21,20 +21,22 @@ npm run deploy
 
 This runs the tests, builds with `.env.cloudflare` (API enabled) and publishes `dist/` plus `functions/`.
 
-## Backend
+## Backend & AI-First Pipeline
 
-`functions/api/analyze.js` serves `POST /api/analyze` on the same origin. It runs the shared rules in `src/lib/rules.js` and checks up to 5 links against Google Safe Browsing v5 and URLhaus (`server/linkReputation.js`). Only links are sent to those services, without user info or fragment (query strings are kept). This code does not store or log content, and never opens submitted links.
-
-Both lookups are optional. Add the keys as Pages secrets, then redeploy:
+- `functions/api/analyze.js` (`POST /api/analyze`) & `functions/api/copilot.js` (`POST /api/copilot`) run identically on Cloudflare Pages Functions and local Node (`npm run api`).
+- **AI-First First-Principles Reasoning (`server/ai.js`):** Supports Gemini (`gemini-flash-latest` with `gemini-flash-lite-latest` & `gemini-3-flash-preview` failover) and Anthropic Claude. Accepts **up to 8 images (`images[]`) + `.txt/.log` attachments (`documents[]`)** in a single call, reconstructs speaker roles (`[Đối phương]` / `[Người dùng]`), reasons from 6 core fraud principles (catching novel unseen scams even when static rules = 0), and generates bespoke `red_flags`, dynamic Attack Kill-Chain `timeline`, and verification `questions`.
+- **IOC Extraction, Cross-Entity Consistency & Live OSINT (`server/osint.js`):** Automatically extracts Bank Accounts (`STK` 6–19 digits), Vietnamese phone numbers (`SĐT`), Facebook UIDs (`615...`) / Fanpages, Emails, Domains, and SHA-256 hashes; catches commercial/authority impersonation mismatches (`@gmail.com`, personal `UID 615...` accountant redirects); generates 1-click links (`CheckScam.vn`, `CheckScam.com.vn`, `NCSC`, `Meta Ad Library`, `Chống Lừa Đảo`, `VirusTotal`); and supports live reputation checks when `ENABLE_LIVE_OSINT=true` (strictly filtering out clean `/thongtin/` lookup-counter pages).
+- **CSCV 2026 CyberSec & Forensics (`server/cybersec.js`):** Detects SQLi, Path Traversal/LFI, SSRF Cloud Metadata (`169.254.169.254`), JWT `alg:none`, ClickFix PowerShell, Fake BTS 2G Brandname SMS, leaked secrets, and auto-decodes Base64 UTF-8/UTF-16LE obfuscated payloads & indirect Prompt Injections.
+- **Multi-Turn Emergency Copilot (`server/copilot.js`):** Answers urgent follow-up questions (*golden-hour money recovery*, *APK/link containment*, *5-second Deepfake challenge*) grounded in the analyzed case.
+- Optional link reputation lookups (`server/linkReputation.js`): Google Safe Browsing v5 and URLhaus. Add keys as Pages secrets, then redeploy:
 
 ```bash
+npx wrangler pages secret put GEMINI_API_KEY --project-name momo-shieldmate
 npx wrangler pages secret put GOOGLE_SAFE_BROWSING_KEY --project-name momo-shieldmate
 npx wrangler pages secret put URLHAUS_AUTH_KEY --project-name momo-shieldmate
 ```
 
-For local runs put the same names in `.dev.vars` (ignored by git) and use `npm run dev:cf`.
-
-Safe Browsing is for non-commercial use; use Web Risk for a commercial product. There is no authentication or rate limiting yet: add rate limiting before sharing widely, because anonymous requests consume the API quota.
+For local runs put the same names (plus optional `ENABLE_LIVE_OSINT=true`) in `.dev.vars` (ignored by git) and use `npm run api` or `npm run dev:cf`.
 
 ## Payment QR text
 
