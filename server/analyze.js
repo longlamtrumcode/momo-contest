@@ -135,8 +135,8 @@ export async function runAnalysis(request, env = {}) {
   const extractedUrls = extractUrls(text);
   const { iocs, osintLinks } = extractIocsAndOsintLinks(text, extractedUrls, rules.qr?.account ?? null);
   const entityCheck = evaluateEntityConsistency(text, iocs);
-  for (const ew of entityCheck.warnings) {
-    rules.evidence.push({ quote: iocs[0]?.value ?? '', signal: ew, points: entityCheck.score >= 75 ? 45 : 30 });
+  for (const ef of entityCheck.findings) {
+    rules.evidence.push(ef);
   }
   const cyberDetail = cyber.findings.length ? ` CyberSec: ${cyber.findings.length} cảnh báo.` : '';
   const entityDetail = entityCheck.warnings.length ? ` Mâu thuẫn chủ thể: ${entityCheck.warnings.length}.` : '';

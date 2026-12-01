@@ -206,8 +206,8 @@ function App() {
           mode: 'auto',
           content: source,
           qrPayload,
-          image: images[0] ?? null,
-          images: images.length ? images : undefined,
+          image: images.length === 1 ? images[0] : null,
+          images: images.length > 1 ? images : undefined,
           documents: documents.length ? documents : undefined,
         }),
         source || `[${images.length} ảnh / ${documents.length} tệp]`,
@@ -231,7 +231,7 @@ function App() {
       if (!response?.ok) throw new Error('Không tải được ảnh mẫu. Chưa có kết luận nào.');
       const photo = await prepareImage(await response.blob());
       setImages([{ ...photo, filename: 'mau-bien-lai.png' }]);
-      return buildRequest({ ...item, image: photo, images: [photo], qrPayload: photo.qrPayload });
+      return buildRequest({ ...item, image: photo, qrPayload: photo.qrPayload });
     }, item.content, item.id);
   };
 

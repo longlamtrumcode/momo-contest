@@ -1,6 +1,7 @@
 // Interactive Multi-Turn AI Emergency Copilot (POST /api/copilot).
 // Works on Cloudflare Pages Functions and Node 18+ with Gemini/Claude + reliable golden-hour emergency playbooks.
-import { aiProvider, DEFAULT_GEMINI_MODEL } from './ai.js';
+import Anthropic from '@anthropic-ai/sdk';
+import { aiProvider, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai.js';
 import { randomTag, wrapUntrusted } from './guardrail.js';
 import { fold } from '../src/lib/rules.js';
 
@@ -108,6 +109,42 @@ export async function runCopilotReply(payload, env = {}, fetchImpl = fetch) {
     + `- Định danh trích xuất: ${iocSummary}\n`
     + `- Phác đồ tham chiếu: ${fallback.answer_vi}\n\n`
     + `Câu hỏi của người dùng:\n${wrapUntrusted(question, randomTag())}`;
+
+  if (provider === 'anthropic') {
+    try {
+      const client = new Anthropic({
+        apiKey: env.ANTHROPIC_API_KEY,
+        maxRetries: 1,
+        timeout: Number(env.AI_TIMEOUT_MS) || 15000,
+      });
+      const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+      const response = await client.beta.messages.create({
+        model,
+        max_tokens: 1200,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: {
+          effort: env.ANTHROPIC_EFFORT || 'low',
+          format: { type: 'json_schema', schema: COPILOT_SCHEMA },
+        },
+        system: COPILOT_SYSTEM,
+        messages: [{ role: 'user', content: userPrompt }],
+      });
+      const raw = (response.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+      const parsed = JSON.parse(raw);
+      if (parsed?.answer_vi) {
+        return {
+          answer_vi: String(parsed.answer_vi).trim(),
+          suggested_followups: Array.isArray(parsed.suggested_followups) && parsed.suggested_followups.length
+            ? parsed.suggested_followups.slice(0, 3).map((s) => String(s))
+            : fallback.suggested_followups,
+          model_used: response.model || model,
+        };
+      }
+    } catch {
+      return { ...fallback, model_used: 'deterministic-emergency-playbook' };
+    }
+  }
 
   if (provider === 'gemini') {
     const chain = [...new Set([env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3-flash-preview'])];

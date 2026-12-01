@@ -205,6 +205,7 @@ export function extractIocsAndOsintLinks(text, urls = [], qrAccount = null) {
 export function evaluateEntityConsistency(text, iocs = []) {
   const src = String(text || '');
   const warnings = [];
+  const findings = [];
   let score = 0;
 
   const stks = iocs.filter((i) => i.kind === 'STK_NGAN_HANG').map((i) => i.value);
@@ -213,25 +214,31 @@ export function evaluateEntityConsistency(text, iocs = []) {
 
   // 1. State authority / police / tax / utility demanding transfer to a commercial/personal STK
   if (/(?:công\s*an|cục\s*c02|bộ\s*công\s*an|viện\s*kiểm\s*sát|tòa\s*án|chi\s*cục\s*thuế|cơ\s*quan\s*thuế|điện\s*lực|evn|bhxh)/i.test(src) && stks.length > 0 && /(?:chuyển|nộp|tạm\s*giữ|lệ\s*phí|quyết\s*toán|đóng\s*phí|xác\s*minh)/i.test(src)) {
-    warnings.push(`Mâu thuẫn pháp nhân nghiêm trọng: Tự xưng cơ quan Nhà nước / Công an / Thuế nhưng yêu cầu chuyển tiền trực tiếp vào STK (${stks[0]}). Cơ quan công quyền KHÔNG BAO GIỜ thu tiền xác minh qua STK cá nhân.`);
+    const msg = `Mâu thuẫn pháp nhân nghiêm trọng: Tự xưng cơ quan Nhà nước / Công an / Thuế nhưng yêu cầu chuyển tiền trực tiếp vào STK (${stks[0]}). Cơ quan công quyền KHÔNG BAO GIỜ thu tiền xác minh qua STK cá nhân.`;
+    warnings.push(msg);
+    findings.push({ quote: stks[0], signal: msg, points: 45 });
     score = Math.max(score, 78);
   }
 
   // 2. Hotel / Resort / Company claiming official page while using free @gmail.com email
   const freeEmail = emails.find((em) => FREE_EMAIL_DOMAINS.some((d) => em.endsWith(d)));
   if (freeEmail && /(?:homestay|resort|hotel|khách\s*sạn|villa|công\s*ty|ngân\s*hàng|page\s*chính\s*chủ)/i.test(src)) {
-    warnings.push(`Mâu thuẫn nhận diện thương hiệu: Tự xưng cơ sở lưu trú/doanh nghiệp chính chủ nhưng lại sử dụng email cá nhân miễn phí (${freeEmail}).`);
+    const msg = `Mâu thuẫn nhận diện thương hiệu: Tự xưng cơ sở lưu trú/doanh nghiệp chính chủ nhưng lại sử dụng email cá nhân miễn phí (${freeEmail}).`;
+    warnings.push(msg);
+    findings.push({ quote: freeEmail, signal: msg, points: 30 });
     score = Math.max(score, 45);
   }
 
   // 3. Redirecting refund/compensation to a newly-created personal Facebook UID (615...) posing as Accountant/Auditor
   const newUid = fbUids.find((u) => u.startsWith('615'));
   if (newUid && /(?:kế\s*toán|kiểm\s*toán|hoàn\s*tiền|bồi\s*thường|chuyển\s*sai|sai\s*nội\s*dung|đặt\s*phòng|cọc)/i.test(src)) {
-    warnings.push(`Bẫy điều hướng đa tầng sang Facebook cá nhân mới lập (UID ${newUid}): Khách sạn/doanh nghiệp thật KHÔNG BAO GIỜ bắt khách nhắn riêng cho Facebook cá nhân tự xưng 'Kế toán / Kiểm toán' để hoàn tiền.`);
+    const msg = `Bẫy điều hướng đa tầng sang Facebook cá nhân mới lập (UID ${newUid}): Khách sạn/doanh nghiệp thật KHÔNG BAO GIỜ bắt khách nhắn riêng cho Facebook cá nhân tự xưng 'Kế toán / Kiểm toán' để hoàn tiền.`;
+    warnings.push(msg);
+    findings.push({ quote: `UID ${newUid}`, signal: msg, points: 45 });
     score = Math.max(score, 80);
   }
 
-  return { score, warnings };
+  return { score, warnings, findings };
 }
 
 function containsExactIndicator(haystack, indicator) {
