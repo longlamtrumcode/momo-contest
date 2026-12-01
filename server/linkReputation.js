@@ -21,12 +21,17 @@ export function normalizeUrls(candidates) {
 
 async function getJson(url, init) {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const reason = body?.error?.details?.find((item) => item.reason)?.reason;
+    throw new Error(/^[A-Z_]{1,60}$/.test(reason) ? `HTTP ${response.status} ${reason}` : `HTTP ${response.status}`);
+  }
   return response.json();
 }
 
 async function safeBrowsing(urls, key) {
-  const query = new URLSearchParams(urls.map((url) => ['urls', url]));
+  // v5 answers in protobuf unless JSON is requested.
+  const query = new URLSearchParams([['alt', 'json'], ...urls.map((url) => ['urls', url])]);
   const data = await getJson(`https://safebrowsing.googleapis.com/v5/urls:search?${query}`, { headers: { 'X-Goog-Api-Key': key } });
   return (data.threats ?? []).map((threat) => ({
     url: threat.url,
@@ -70,7 +75,9 @@ export async function checkLinks(allUrls, env) {
   settled.forEach((outcome, index) => {
     const { name } = configured[index];
     if (outcome.status === 'rejected') {
-      failed.push(name);
+      // Only the status and Google's reason code are shown: they help setup and cannot leak the key or the links.
+      const code = /^HTTP \d{3}( [A-Z_]+)?$/.exec(outcome.reason?.message)?.[0];
+      failed.push(code ? `${name} (${code})` : name);
       return;
     }
     answered.push(name);
