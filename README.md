@@ -40,7 +40,7 @@ Safe Browsing is for non-commercial use; use Web Risk for a commercial product. 
 
 `src/lib/qr.js` parses pasted EMV / VietQR text (starting with `000201`), checks the CRC and shows bank, account, amount, name and memo. The response carries these in `qr` (`bin`, `bank`, `account`, `service`, `amount`, `currency`, `name`, `city`, `bill`, `memo`, `crcValid`, `vietqr`, `reusable`). A valid CRC does not identify the account owner. Bank names come from a snapshot in `src/data/banks.js`. Tested with the CRC standard check value and synthetic payloads, not yet with codes from real banking apps.
 
-Not implemented: AI model, phone or account lookup, image and audio analysis, scanning QR images.
+Photos are shrunk in the browser (longest side 1568 px, JPEG) and any QR code in them is read with `jsqr`. Not implemented: phone or account lookup, audio analysis.
 
 `vercel.json` and `public/_redirects` provide SPA fallbacks.
 
@@ -51,10 +51,15 @@ Not implemented: AI model, phone or account lookup, image and audio analysis, sc
 | Text, link and QR-text check | On-device keyword and link rules (`src/lib/rules.js`), no AI |
 | 10 one-click scenarios | Synthetic fixtures, labelled as simulated |
 | Verification questions, share message, report draft, voice warning | Work in the browser |
-| Image, audio, multi-image analysis | Not implemented |
+| Photo | Only the QR code in it is read; analysing the picture needs the API |
+| Audio, multi-image analysis | Not implemented |
 | OSINT lookup | Not implemented |
 
 Rule weights and demo scores are not calibrated. Precision, recall and false-positive rate have not been measured on a labelled dataset. A result with no matching rule is shown as "not enough to assess", never as safe.
+
+## Result view
+
+Three layers (score, verbatim manipulative quotes highlighted by offset, legal facts marked "đang chờ đối chiếu" until verified), a trusted-contact block from `medium` upwards (number kept in `localStorage`), and an "AI Trace" tab. The four "Demo 1-Click" buttons send the payloads in `docs/api/` to the real API, so they are disabled in a build without it. To run both on one machine: `npm run dev:cf`, or `npm run api` plus a build with `--mode cloudflare` and `vite preview`. Whether the API uses an AI model depends on its `ANTHROPIC_API_KEY`; see `docs/BACKEND.md`.
 
 ## API contract
 

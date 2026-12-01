@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/app.test.js tests/server.test.js tests/qr.test.js tests/eval.test.js tests/pipeline.test.js",
+    "test": "node --test tests/app.test.js tests/server.test.js tests/qr.test.js tests/eval.test.js tests/pipeline.test.js tests/ui.test.js",
     "eval": "node eval/run.js",
     "build:cf": "vite build --mode cloudflare",
     "dev:cf": "npm run build:cf && npx wrangler pages dev dist --compatibility-date=2026-11-01",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
