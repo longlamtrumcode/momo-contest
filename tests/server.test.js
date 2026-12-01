@@ -69,6 +69,17 @@ test('clean lookup is "none", failed lookup is "unverified", neither is safe', a
   const broken = await run((url) => (url.includes('urlhaus') ? new Response('', { status: 500 }) : Response.json({})));
   assert.equal(broken.osint.status, 'unverified');
   assert.equal(broken.risk_level, 'unknown');
+  assert.match(broken.osint.detail, /URLhaus \(HTTP 500\)/);
+});
+
+test('Safe Browsing is asked for JSON, not the default protobuf', async () => {
+  let asked;
+  await withFetch((url) => {
+    asked = new URL(url);
+    return Response.json({});
+  }, () => post(message('http://a.example'), { GOOGLE_SAFE_BROWSING_KEY: 'g' }));
+  assert.equal(asked.searchParams.get('alt'), 'json');
+  assert.deepEqual(asked.searchParams.getAll('urls'), ['http://a.example/']);
 });
 
 test('rate limit: 20 requests per minute per cf-connecting-ip, then 429 rate_limited', async () => {
