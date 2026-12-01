@@ -177,6 +177,15 @@ export function validateAiOutput(raw) {
     injection_attempt: raw.injection_attempt === true,
     recommendations: arr(raw.recommendations).map((r) => str(r, 240)).filter(Boolean).slice(0, 5),
     questions: arr(raw.questions).map((r) => str(r, 200)).filter(Boolean).slice(0, 4),
+    red_flags: arr(raw.red_flags).map((r) => str(r, 240)).filter(Boolean).slice(0, 6),
+    timeline: arr(raw.timeline)
+      .slice(0, 4)
+      .map((t) => ({
+        stage: str(t?.stage || t?.title, 100),
+        detail: str(t?.detail || t?.description, 260),
+        state: t?.state === 'next' ? 'next' : 'seen',
+      }))
+      .filter((t) => t.stage && t.detail),
     trusted_contact_message: str(raw.trusted_contact_message, 300),
   };
 }

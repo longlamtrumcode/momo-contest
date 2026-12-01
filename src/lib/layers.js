@@ -29,22 +29,48 @@ const ruleTactic = {
   'extra-payment': 'payment', 'task-job': 'lure', investment: 'lure', reward: 'lure', 'app-install': 'malware',
   'traffic-fine': 'authority', 'wrong-transfer': 'pretext', borrow: 'impersonation', 'refund-scam': 'pretext',
   'fake-proof': 'fake_proof', emergency: 'fear', 'new-number': 'impersonation', 'advance-fee': 'payment',
-  'lock-threat': 'fear', injection: 'injection', evasion: 'other',
+  'lock-threat': 'fear', 'booking-accountant': 'pretext', 'offplatform-cod': 'pretext',
+  'romance-crypto': 'lure', 'deepfake-call': 'impersonation', 'vneid-etax-2026': 'malware',
+  injection: 'injection', evasion: 'other',
 };
 
 export const tacticOf = (id = '') => ruleTactic[id] ?? (id.startsWith('url-') ? 'link' : id.startsWith('qr-') ? 'qr' : 'other');
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Finds `quote` in `content`: exact first, then ignoring case and runs of whitespace. Returns null if absent.
-export function locate(content, quote) {
-  const q = String(quote ?? '').replace(/…$/, '').trim();
+function matchSpan(content, candidate) {
+  const q = String(candidate ?? '').replace(/…$/, '').trim();
   if (q.length < 4) return null;
-  let start = content.indexOf(q);
+  const start = content.indexOf(q);
   if (start >= 0) return { start, end: start + q.length };
   const pattern = new RegExp(q.split(/\s+/).map(escape).join('\\s+'), 'iu');
   const match = pattern.exec(content);
   return match ? { start: match.index, end: match.index + match[0].length } : null;
+}
+
+// Finds `quote` in `content`: exact first, then whitespace/case-insensitive, then stripping OCR speaker prefixes
+// or splitting around ellipses — ALWAYS returning verbatim offsets inside `content`, or null if invented.
+export function locate(content, quote) {
+  const direct = matchSpan(content, quote);
+  if (direct) return direct;
+
+  const stripped = String(quote ?? '')
+    .trim()
+    .replace(/^[“”"']+|[“”"']+$/g, '')
+    .replace(/^(?:\[(?:Ảnh\s*\d+|Đối phương|Người dùng|Thông báo[^\]]*)\]\s*:?\s*)+/i, '')
+    .trim();
+  if (stripped && stripped !== quote) {
+    const snapped = matchSpan(content, stripped);
+    if (snapped) return snapped;
+  }
+
+  const parts = stripped.split(/\.{2,}|…/).map((s) => s.trim()).filter((s) => s.length >= 12);
+  parts.sort((a, b) => b.length - a.length);
+  for (const part of parts) {
+    const snapped = matchSpan(content, part);
+    if (snapped) return snapped;
+  }
+  return null;
 }
 
 // Merges manipulation spans from rules and AI, drops anything not verbatim, sorts by position.

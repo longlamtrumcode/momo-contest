@@ -1,5 +1,5 @@
 // Core pipeline for POST /api/analyze, independent of the hosting runtime (Cloudflare Pages or Node).
-// guardrail -> rules + VietQR hard checks -> link reputation -> AI (optional) -> fusion -> 3 layers.
+// guardrail -> rules + VietQR + CSCV 2026 CyberSec + IOC/Cross-Entity -> link/live OSINT || AI-First Deep Reasoning -> fusion -> 3 layers.
 import { analyzeLocally, extractUrls, readableText } from '../src/lib/rules.js';
 import { looksLikePaymentQr } from '../src/lib/qr.js';
 import { levelFromScore } from '../src/lib/risk.js';
@@ -7,11 +7,20 @@ import { buildLegalFacts, buildManipulation } from '../src/lib/layers.js';
 import { checkLinks, normalizeUrls } from './linkReputation.js';
 import { detectInjection, sanitize } from './guardrail.js';
 import { aiEnabled, analyzeWithAI, DEFAULT_MODEL } from './ai.js';
+import { inspectCybersecurityThreats } from './cybersec.js';
+import {
+  evaluateEntityConsistency,
+  extractIocsAndOsintLinks,
+  isBareLookupQuery,
+  runLiveReputationChecks,
+} from './osint.js';
 
 export const MAX_CONTENT = 5000;
-export const MAX_IMAGE_B64 = 5_500_000; // about 4 MB of image bytes
-export const MAX_BODY = MAX_IMAGE_B64 + 40_000;
-export const INPUT_TYPES = ['message', 'url', 'qr', 'image'];
+export const MAX_IMAGE_B64 = 5_500_000; // about 4 MB per image
+export const MAX_IMAGES = 8;
+export const MAX_DOCS = 4;
+export const MAX_BODY = 14_000_000; // supports multi-image batches + documents
+export const INPUT_TYPES = ['auto', 'message', 'url', 'qr', 'image'];
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const defang = (url) => {
@@ -27,24 +36,65 @@ export class RequestError extends Error {
   }
 }
 
+function validateImageObj(obj) {
+  if (!obj || typeof obj !== 'object') throw new RequestError(400, 'invalid_image');
+  const { media_type: mediaType, data } = obj;
+  if (!IMAGE_TYPES.includes(mediaType) || typeof data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200))) {
+    throw new RequestError(400, 'invalid_image');
+  }
+  if (data.length > MAX_IMAGE_B64) throw new RequestError(413, 'image_too_large');
+  return { media_type: mediaType, data };
+}
+
 export function parseRequest(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400, 'invalid_json');
   if (!INPUT_TYPES.includes(body.input_type)) throw new RequestError(400, 'invalid_input_type');
   const content = typeof body.content === 'string' ? body.content.trim() : '';
   if (content.length > MAX_CONTENT) throw new RequestError(413, 'too_large');
 
-  let image = null;
-  if (body.image != null) {
-    const { media_type: mediaType, data } = body.image;
-    if (!IMAGE_TYPES.includes(mediaType) || typeof data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200))) throw new RequestError(400, 'invalid_image');
-    if (data.length > MAX_IMAGE_B64) throw new RequestError(413, 'image_too_large');
-    image = { media_type: mediaType, data };
+  const images = [];
+  if (body.image != null) images.push(validateImageObj(body.image));
+  if (Array.isArray(body.images)) {
+    for (const item of body.images.slice(0, MAX_IMAGES)) {
+      const valid = validateImageObj(item);
+      if (!images.some((x) => x.data === valid.data)) images.push(valid);
+    }
   }
+  const cappedImages = images.slice(0, MAX_IMAGES);
+
+  const documents = [];
+  if (Array.isArray(body.documents)) {
+    for (const d of body.documents.slice(0, MAX_DOCS)) {
+      if (d && typeof d.content === 'string' && d.content.trim()) {
+        documents.push({ filename: short(d.filename || 'log.txt', 80), content: d.content.trim().slice(0, 8000) });
+      }
+    }
+  }
+
   const qrPayload = typeof body.qr_payload === 'string' && body.qr_payload.trim() ? body.qr_payload.trim().slice(0, 1000) : null;
   const e = body.expected_recipient;
   const expected = e && typeof e === 'object' ? { bank_bin: short(e.bank_bin, 8), account: short(e.account, 32), name: short(e.name, 80) } : null;
-  if (!content && !image && !qrPayload) throw new RequestError(400, 'content_required');
-  return { inputType: body.input_type, content, image, qrPayload, expected, useAi: body.options?.use_ai !== false };
+  if (!content && !cappedImages.length && !qrPayload && !documents.length) throw new RequestError(400, 'content_required');
+  return {
+    inputType: body.input_type,
+    content,
+    image: cappedImages[0] ?? null,
+    images: cappedImages,
+    documents,
+    qrPayload,
+    expected,
+    useAi: body.options?.use_ai !== false,
+  };
+}
+
+function detectSmartMode({ inputType, text, images, documents, qrPayload, cyberFindings, urls, isLookupOnly }) {
+  if (images.length >= 2) return 'multi_image';
+  if (images.length === 1) return 'image';
+  if (qrPayload || looksLikePaymentQr(text)) return 'qr';
+  if (isLookupOnly) return 'identifier_lookup';
+  if (cyberFindings.length > 0 || documents.length > 0) return 'cyber_log';
+  if (urls.length > 0 && text.length < 180) return 'url';
+  return inputType === 'auto' ? 'message' : inputType;
 }
 
 export async function runAnalysis(request, env = {}) {
@@ -52,28 +102,60 @@ export async function runAnalysis(request, env = {}) {
   const trace = [];
   const step = (stage, status, detail, since) => trace.push({ stage, status, detail, ms: Date.now() - since });
 
+  const mergedContent = [
+    request.content,
+    ...(request.documents ?? []).map((d) => `[Tệp ${d.filename}]\n${d.content}`),
+  ].filter(Boolean).join('\n\n');
+
   // 1. Guardrail
   let t = Date.now();
-  const { text, invisible } = sanitize(request.content);
+  const { text, invisible } = sanitize(mergedContent);
   const injection = detectInjection(text);
-  // Readable fields of a payment QR (name, memo, bill) can carry instructions too (tag 62/08).
   const qrSource = request.qrPayload ?? (looksLikePaymentQr(text) ? text : null);
   const qrInjection = qrSource ? detectInjection(sanitize(readableText(qrSource)).text).filter((q) => !injection.some((i) => i.id === q.id)) : [];
-  const allInjection = [...injection, ...qrInjection];
+  const cyber = inspectCybersecurityThreats(text);
+  const encodedInj = cyber.findings.find((f) => f.code === 'ENCODED_PROMPT_INJECTION');
+  const allInjection = [
+    ...injection,
+    ...qrInjection,
+    ...(encodedInj ? [{ id: 'base64-encoded-injection', excerpt: encodedInj.evidence }] : []),
+  ];
   step('Guardrail', allInjection.length ? `${allInjection.length} mẫu lệnh lạ` : 'Sạch', `Bỏ ${invisible} ký tự ẩn. Nội dung được bọc trong thẻ ngẫu nhiên và coi là dữ liệu. ${allInjection.map((i) => i.id).join(', ')}`.trim(), t);
 
-  // 2. Rules + VietQR hard checks
+  // 2. Rules + VietQR + CyberSec CSCV 2026 + IOC & Cross-Entity Consistency
   t = Date.now();
   const rules = analyzeLocally(text, { qrPayload: request.qrPayload ?? undefined, expected: request.expected });
   if (allInjection.length && !rules.evidence.some((item) => /bộ phân tích/.test(item.signal))) {
-    const fromQr = !injection.length;
+    const fromQr = !injection.length && !encodedInj;
     rules.evidence.push({ quote: allInjection[0].excerpt, signal: `Có câu lệnh nhắm vào bộ phân tích${fromQr ? ' (giấu trong nội dung mã QR)' : ''}`, points: 20 });
   }
-  step('Quy tắc + VietQR', `${rules.evidence.length} tín hiệu`, rules.qr_checks.length ? `EMVCo TLV/CRC16/BIN: ${rules.qr_checks.filter((c) => c.pass).length}/${rules.qr_checks.length} đạt.` : 'Không có mã QR.', t);
+  for (const cf of cyber.findings) {
+    rules.evidence.push({ quote: cf.evidence, signal: `[${cf.cwe}] ${cf.title}`, points: cf.points });
+  }
+  const extractedUrls = extractUrls(text);
+  const { iocs, osintLinks } = extractIocsAndOsintLinks(text, extractedUrls, rules.qr?.account ?? null);
+  const entityCheck = evaluateEntityConsistency(text, iocs);
+  for (const ew of entityCheck.warnings) {
+    rules.evidence.push({ quote: iocs[0]?.value ?? '', signal: ew, points: entityCheck.score >= 75 ? 45 : 30 });
+  }
+  const cyberDetail = cyber.findings.length ? ` CyberSec: ${cyber.findings.length} cảnh báo.` : '';
+  const entityDetail = entityCheck.warnings.length ? ` Mâu thuẫn chủ thể: ${entityCheck.warnings.length}.` : '';
+  step('Quy tắc + VietQR', `${rules.evidence.length} tín hiệu`, `${rules.qr_checks.length ? `EMVCo TLV/CRC16/BIN: ${rules.qr_checks.filter((c) => c.pass).length}/${rules.qr_checks.length} đạt.` : 'Không có mã QR.'}${cyberDetail}${entityDetail}`, t);
 
-  // 3 + 4. Link reputation and AI run in parallel: the AI only needs the rule results, not the link lookups.
-  // Each keeps its own timing in the trace. Only links leave the server for lookups; they are never opened.
-  const runAi = request.useAi && aiEnabled(env);
+  const isLookupOnly = !request.images?.length && !request.documents?.length && !qrSource && isBareLookupQuery(text);
+  const detectedMode = detectSmartMode({
+    inputType: request.inputType,
+    text,
+    images: request.images ?? [],
+    documents: request.documents ?? [],
+    qrPayload: request.qrPayload,
+    cyberFindings: cyber.findings,
+    urls: extractedUrls,
+    isLookupOnly,
+  });
+
+  // 3 + 4. Link reputation + Live OSINT and AI-First Deep Reasoning run in parallel.
+  const runAi = request.useAi && aiEnabled(env) && !isLookupOnly;
   const timed = async (fn) => {
     const since = Date.now();
     try {
@@ -82,44 +164,117 @@ export async function runAnalysis(request, env = {}) {
       return { error, ms: Date.now() - since };
     }
   };
+  const toolEvidence = (iocs.length || entityCheck.warnings.length || cyber.findings.length)
+    ? {
+        iocs: iocs.slice(0, 6).map(({ kind, value, status }) => ({ kind, value, status })),
+        entity_warnings: entityCheck.warnings,
+        cyber_findings: cyber.findings.map(({ code, title, cwe }) => ({ code, title, cwe })),
+      }
+    : null;
+
   const [linkRun, aiRun] = await Promise.all([
-    timed(() => checkLinks(normalizeUrls(extractUrls(text)), env)),
-    runAi ? timed(() => analyzeWithAI({ env, text, image: request.image, rules, qrChecks: rules.qr_checks, injection: allInjection })) : null,
+    timed(async () => {
+      const [linkRes, liveOsint] = await Promise.all([
+        checkLinks(normalizeUrls(extractedUrls), env),
+        runLiveReputationChecks(iocs, env),
+      ]);
+      return { linkRes, liveOsint };
+    }),
+    runAi
+      ? timed(() => analyzeWithAI({
+          env,
+          text,
+          image: request.image,
+          images: request.images,
+          rules,
+          qrChecks: rules.qr_checks,
+          injection: allInjection,
+          toolEvidence,
+        }))
+      : null,
   ]);
 
-  // checkLinks already turns lookup failures into status "unverified"; this only guards unexpected bugs.
-  const links = linkRun.value ?? { matches: [], status: 'unverified', detail: 'Không tra được link do lỗi máy chủ.' };
-  trace.push({ stage: 'Tra cứu link', status: `${links.matches.length} lượt khớp`, detail: links.detail, ms: linkRun.ms });
+  const links = linkRun.value?.linkRes ?? { matches: [], status: 'unverified', detail: 'Không tra được link do lỗi máy chủ.' };
+  const liveOsint = linkRun.value?.liveOsint ?? { hits: [], checked: [], status: 'not_run' };
+  const liveHits = liveOsint.hits ?? [];
+  if (liveHits.length) {
+    for (const ioc of iocs) {
+      if (liveHits.some((h) => h.indicator === ioc.value)) {
+        ioc.status = 'WATCHLIST_HIT';
+        ioc.note = 'CẢNH BÁO ĐỎ: Đã khớp hồ sơ tố cáo lừa đảo trực tuyến!';
+      }
+    }
+  }
+  const osintTotalHits = links.matches.length + liveHits.length;
+  const osintStatus = liveHits.length ? 'exact' : links.status !== 'not_run' ? links.status : liveOsint.status;
+  const liveNote = liveOsint.checked.length
+    ? (liveHits.length
+        ? ` Live OSINT (${liveOsint.checked.join(', ')}): phát hiện ${liveHits.length} hồ sơ tố cáo.`
+        : ` Live OSINT (${liveOsint.checked.join(', ')}): chưa ghi nhận bài tố cáo công khai.`)
+    : '';
+  const osintDetail = `${links.detail}${liveNote}`.trim();
+  trace.push({ stage: 'Tra cứu link', status: `${osintTotalHits} lượt khớp`, detail: osintDetail, ms: linkRun.ms });
 
   const rulePoints = Math.min(100, rules.evidence.reduce((sum, item) => sum + item.points, 0));
-  const linkPoints = links.matches.length ? Math.max(...links.matches.map((m) => m.points)) : 0;
-  const hardScore = Math.min(100, rulePoints + linkPoints);
+  const linkPoints = Math.max(
+    links.matches.length ? Math.max(...links.matches.map((m) => m.points)) : 0,
+    liveHits.length ? Math.max(...liveHits.map((h) => h.points)) : 0,
+  );
+  const hardScore = Math.min(100, Math.max(rulePoints + linkPoints, cyber.score, entityCheck.score));
 
   let ai = null;
   let aiError = null;
   if (!aiRun) {
-    trace.push({ stage: 'Mô hình AI', status: 'Không chạy', detail: request.useAi ? 'Chưa cấu hình ANTHROPIC_API_KEY hoặc GEMINI_API_KEY.' : 'Client tắt AI (options.use_ai=false).', ms: 0 });
+    trace.push({
+      stage: 'Mô hình AI',
+      status: 'Không chạy',
+      detail: isLookupOnly
+        ? 'Tra cứu thuần mã định danh STK/SĐT (bỏ qua phân tích tâm lý để tránh báo nhầm).'
+        : request.useAi
+          ? 'Chưa cấu hình ANTHROPIC_API_KEY hoặc GEMINI_API_KEY.'
+          : 'Client tắt AI (options.use_ai=false).',
+      ms: 0,
+    });
   } else if (aiRun.error) {
     aiError = aiRun.error?.message ?? 'ai_error';
     trace.push({ stage: 'Mô hình AI', status: 'Lỗi, dùng kết quả quy tắc', detail: aiError.slice(0, 160), ms: aiRun.ms });
   } else {
     ai = aiRun.value;
-    trace.push({ stage: 'Mô hình AI', status: `${ai.model} · ${ai.output.risk_score}/100`, detail: `Trích ${ai.output.manipulative_quotes.length} câu, chọn ${ai.output.legal_fact_ids.length} sự thật.${ai.output.injection_attempt ? ' Mô hình cũng nhận ra câu lệnh cài bẫy.' : ''} Chạy song song với tra cứu link.`, ms: aiRun.ms });
+    trace.push({
+      stage: 'Mô hình AI',
+      status: `${ai.model} · ${ai.output.risk_score}/100`,
+      detail: `Suy luận nguyên lý gốc (${request.images?.length || 0} ảnh): trích ${ai.output.manipulative_quotes.length} câu, ${ai.output.timeline?.length || 0} bước kịch bản, chọn ${ai.output.legal_fact_ids.length} sự thật.${ai.output.injection_attempt ? ' Mô hình cũng nhận ra câu lệnh cài bẫy.' : ''}`,
+      ms: aiRun.ms,
+    });
   }
   if (request.image && !ai) {
     rules.recommendations.unshift('Ảnh chưa được AI đọc. Đừng tin ảnh biên lai: chỉ tin số dư trong app ngân hàng của bạn.');
   }
 
-  // 5. Fusion: AI can raise the score but never lower what the hard checks found.
+  // 5. Fusion: AI can raise the score (including novel zero-regex scams!) but never lower hard checks.
   t = Date.now();
   const aiScore = ai?.output.risk_score ?? 0;
   const score = Math.max(hardScore, aiScore);
-  const hardSignal = rules.evidence.length > 0 || links.matches.length > 0;
+  const hardSignal = rules.evidence.length > 0 || osintTotalHits > 0;
   const anySignal = hardSignal || (ai && aiScore >= 20);
-  // "low" is only possible when the AI ran and no hard check matched: a matched rule is never downgraded to "low".
   const level = score >= 20 ? levelFromScore(score) : ai && !hardSignal ? 'low' : 'unknown';
 
+  // Merge IOCs discovered inside Vision OCR extracted_text too!
   const analyzedText = [text, ai?.output.extracted_text ? `[Chữ đọc từ ảnh]\n${ai.output.extracted_text}` : ''].filter(Boolean).join('\n\n');
+  let finalIocs = iocs;
+  let finalOsintLinks = osintLinks;
+  if (ai?.output.extracted_text) {
+    const mergedIo = extractIocsAndOsintLinks(analyzedText, extractUrls(analyzedText), rules.qr?.account ?? null);
+    for (const item of mergedIo.iocs) {
+      if (liveHits.some((h) => h.indicator === item.value)) {
+        item.status = 'WATCHLIST_HIT';
+        item.note = 'CẢNH BÁO ĐỎ: Đã khớp hồ sơ tố cáo lừa đảo trực tuyến!';
+      }
+    }
+    finalIocs = mergedIo.iocs;
+    finalOsintLinks = mergedIo.osintLinks;
+  }
+
   const { manipulation, dropped } = buildManipulation(analyzedText, [
     ...rules.layers.manipulation.map(({ quote, tactic, explanation }) => ({ quote, tactic, explanation, source: 'rules' })),
     ...injection.map((i) => ({ quote: i.excerpt, tactic: 'injection', explanation: 'Câu lệnh cố điều khiển bộ phân tích, bị guardrail chặn và coi là dữ liệu.', source: 'guardrail' })),
@@ -127,30 +282,65 @@ export async function runAnalysis(request, env = {}) {
   ]);
   const imageDanger = Boolean(request.image && ai?.output.image_findings.some((f) => f.severity === 'danger'));
   const legalFacts = buildLegalFacts(
-    [...new Set([...rules.rule_ids, ...(allInjection.length ? ['injection'] : []), ...(imageDanger ? ['image-fake-bill'] : [])])],
+    [
+      ...new Set([
+        ...rules.rule_ids,
+        ...(allInjection.length ? ['injection'] : []),
+        ...(imageDanger ? ['image-fake-bill'] : []),
+        ...(cyber.findings.length ? ['cyber-alert'] : []),
+      ]),
+    ],
     ai?.output.legal_fact_ids ?? [],
   );
-  step('Hợp nhất 3 lớp', `${manipulation.length} câu · ${legalFacts.length} sự thật`, `Điểm = max(quy tắc+link ${hardScore}, AI ${ai ? aiScore : '—'}). Bỏ ${dropped.length} trích dẫn không khớp nguyên văn.`, t);
+  step('Hợp nhất 3 lớp', `${manipulation.length} câu · ${legalFacts.length} sự thật`, `Điểm = max(quy tắc+OSINT ${hardScore}, AI ${ai ? aiScore : '—'}). Bỏ ${dropped.length} trích dẫn không khớp nguyên văn.`, t);
 
   const evidence = [
+    ...liveHits.map((h) => ({ quote: `${h.source} · ${h.indicator}`, signal: h.snippet, points: h.points })),
     ...links.matches.map((m) => ({ quote: defang(m.url), signal: `${m.detail}. Nguồn: ${m.source}, tra lúc ${m.checkedAt}.`, points: m.points })),
     ...rules.evidence,
   ];
   const listed = links.matches.length > 0;
   const o = ai?.output;
 
+  const redFlags = [
+    ...liveHits.map((h) => `Tiền sử phốt trực tuyến [${h.source} · ${h.indicator}]: ${h.snippet}`),
+    ...entityCheck.warnings,
+    ...cyber.findings.map((cf) => `[${cf.cwe}] ${cf.title}: ${cf.evidence}`),
+    ...(o?.red_flags ?? []),
+  ].slice(0, 6);
+
   return {
     ...rules,
+    detected_mode: detectedMode,
     risk_level: level,
     risk_score: anySignal ? score : ai ? score : null,
     confidence: o?.confidence ?? null,
-    category: o?.scam_type || (ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link'),
-    headline: (listed && 'Đường link nằm trong danh sách cảnh báo') || o?.headline || rules.headline,
-    summary: o?.summary || rules.summary,
+    category: o?.scam_type || (liveHits.length ? 'Định danh có tiền sử bị tố cáo lừa đảo' : cyber.findings.length ? 'Cảnh báo An ninh mạng (CSCV 2026 / OWASP)' : ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link'),
+    headline:
+      (liveHits.length && 'Phát hiện tiền sử tố cáo lừa đảo trực tuyến')
+      || (listed && 'Đường link nằm trong danh sách cảnh báo')
+      || o?.headline
+      || (cyber.findings.length ? 'Phát hiện dấu hiệu tấn công mạng / mã độc' : rules.headline),
+    summary: o?.summary || (isLookupOnly && !liveHits.length
+      ? 'Chưa ghi nhận bài tố cáo công khai khớp với mã định danh này. Tuy nhiên kẻ gian thường xuyên mua tài khoản rác mới mở — hãy dán kèm đoạn hội thoại hoặc ảnh chụp để AI phân tích sâu hơn.'
+      : rules.summary),
+    red_flags: redFlags,
+    timeline: o?.timeline?.length ? o.timeline : rules.timeline,
     evidence,
-    breakdown: anySignal ? { rules: rulePoints, osint: links.status === 'exact' || links.status === 'none' ? linkPoints : null, behavior: ai ? aiScore : null } : null,
-    osint: { status: links.status, detail: links.detail },
-    recommendations: [...new Set([...(listed ? ['Không mở đường link này và không nhập bất kỳ thông tin nào.'] : []), ...(o?.recommendations ?? []), ...rules.recommendations])].slice(0, 7),
+    breakdown: anySignal ? { rules: rulePoints, osint: osintStatus === 'exact' || osintStatus === 'none' ? linkPoints : null, behavior: ai ? aiScore : null } : null,
+    osint: { status: osintStatus, detail: osintDetail },
+    iocs: finalIocs,
+    osint_links: finalOsintLinks,
+    live_osint_hits: liveHits,
+    cyber_findings: cyber.findings,
+    decoded_payloads: cyber.decodedPayloads,
+    entity_warnings: entityCheck.warnings,
+    recommendations: [...new Set([
+      ...(liveHits.length ? ['Dừng giao dịch ngay lập tức — định danh này đã có hồ sơ bị tố cáo công khai.'] : []),
+      ...(listed ? ['Không mở đường link này và không nhập bất kỳ thông tin nào.'] : []),
+      ...(o?.recommendations ?? []),
+      ...rules.recommendations,
+    ])].slice(0, 7),
     questions: o?.questions?.length ? o.questions : rules.questions,
     trusted_contact_message: o?.trusted_contact_message || rules.trusted_contact_message,
     image_findings: o?.image_findings ?? [],
