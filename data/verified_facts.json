@@ -133,6 +133,49 @@
       ]
     },
     {
+      "id": "booking-fake-accountant",
+      "statement": "Khách sạn, resort và doanh nghiệp hợp pháp không yêu cầu khách hàng nhắn tin riêng cho Facebook/Zalo cá nhân tự xưng 'Kế toán trưởng / Kiểm toán' để hoàn tiền, và không yêu cầu chuyển khoản lại lần 2 do 'sai nội dung chuyển khoản'.",
+      "source_title": "Khuyến cáo Bộ Công an & NCSC về lừa đảo đặt phòng du lịch trực tuyến",
+      "source_url": "https://tinnhiemmang.vn/",
+      "verified": true,
+      "triggers": [
+        "booking-accountant",
+        "extra-payment"
+      ]
+    },
+    {
+      "id": "vneid-etax-official",
+      "statement": "Cơ quan Công an và Cơ quan Thuế không gọi điện hay gửi link qua Zalo yêu cầu cập nhật VNeID, cài eTax Mobile ngoài kho ứng dụng hoặc bật Quyền Trợ năng (Accessibility).",
+      "source_title": "Cảnh báo Bộ Công an & Cục An toàn thông tin về mã độc giả mạo dịch vụ công",
+      "source_url": "https://mps.gov.vn/",
+      "verified": true,
+      "triggers": [
+        "vneid-etax-2026",
+        "app-install"
+      ]
+    },
+    {
+      "id": "deepfake-verify-challenge",
+      "statement": "Khi nhận cuộc gọi video ngắn bị mờ/giật hoặc tin nhắn người quen mượn tiền gấp, hãy gọi lại bằng số SIM di động đã lưu trong danh bạ và kiểm tra tên chủ tài khoản nhận tiền trước khi chuyển.",
+      "source_title": "Cảnh báo Bộ Công an về thủ đoạn giả mạo Deepfake & chiếm quyền mạng xã hội",
+      "source_url": "https://mps.gov.vn/",
+      "verified": true,
+      "triggers": [
+        "deepfake-call",
+        "borrow"
+      ]
+    },
+    {
+      "id": "cybersec-clickfix-owasp",
+      "statement": "Tuyệt đối không nhấn Win+R dán lệnh PowerShell/mshta từ trang web ('xác minh tôi không phải robot'), không bấm link trong SMS Brandname ngân hàng (nguy cơ trạm BTS giả 2G), và thu hồi ngay các khóa bí mật bị lộ.",
+      "source_title": "Khuyến cáo NCSC & OWASP Top 10 (Web/API/LLM)",
+      "source_url": "https://tinnhiemmang.vn/",
+      "verified": true,
+      "triggers": [
+        "cyber-alert"
+      ]
+    },
+    {
       "id": "report-156-5656",
       "statement": "Có thể phản ánh tin nhắn lừa đảo bằng cách soạn LD [số điện thoại phát tán] [nội dung] gửi 5656 hoặc 156, hoặc gọi tổng đài 156.",
       "source_title": "Hệ thống phản ánh tin nhắn/cuộc gọi rác (nospam.vncert.vn)",

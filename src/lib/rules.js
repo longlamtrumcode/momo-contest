@@ -106,6 +106,26 @@ const rules = [
     test: /((tai khoan|sim|thue bao|ma so).{0,40}(bi |se |tam )+khoa|(bi|se) khoa.{0,20}(sim|tai khoan|thue bao)|khoa sim|cat dien|no (cuoc|tien dien)|(buu (kien|pham)).{0,30}(bi giu|thieu dia chi))/,
   },
   {
+    id: 'booking-accountant', points: 45, signal: 'Bẫy đặt phòng / hoàn tiền đẩy sang tài khoản cá nhân tự xưng Kế toán hoặc khất lần chặn liên lạc',
+    test: /(ke toan truong|bo phan.{0,25}(ke toan|kiem toan)|profile facebook cua ke toan|lien he qua.{0,30}ke toan).{0,120}(hoan tien|boi thuong|chuyen sai|dat phong|coc)|(hien khong lien lac duoc voi trang nay tren messenger|hen .{0,20}lai hen.{0,40}(chua ra code|khong ra duoc code))/,
+  },
+  {
+    id: 'offplatform-cod', points: 40, signal: 'Giao dịch ngoài sàn TMĐT viện cớ tự sửa giá COD hoặc tặng đồ miễn phí đòi đóng phí vận chuyển trước',
+    test: /(sua gia don tren app|ca nhan tao don.{0,50}(khong|co phai).{0,25}qua san|chu shop sua duoc)|(tang (mien phi|lai mien phi|free).{0,100}(phi (van chuyen|ship|long|kiem dich)|chuyen truoc))/,
+  },
+  {
+    id: 'romance-crypto', points: 45, signal: 'Thao túng tình cảm trực tuyến rủ nạp tiền đầu tư sàn ngoại hối / tiền số ảo',
+    test: /(anh yeu em|em yeu|tuong lai (chung|hai dua)|hen ho).{0,90}(dau tu|san (ngoai hoi|crypto|vang)|nap usdt|keo lenh)|(chuyen gia keo lenh|bao toan von 100%|thue tncn.{0,40}(rut|tai khoan ca nhan))/,
+  },
+  {
+    id: 'deepfake-call', points: 40, signal: 'Nghi vấn cuộc gọi Video / Giọng nói AI (Deepfake) hoặc né nghe máy đòi chuyển tiền gấp',
+    test: /(video call|goi hinh|deepfake).{0,60}(mat (mo|giat)|mang yeu|chay an|vay|muon|chuyen gap)/,
+  },
+  {
+    id: 'vneid-etax-2026', points: 45, signal: 'Giả mạo cập nhật VNeID / Thuế eTax (Nghị định 70) dụ bấm link lạ hoặc bật quyền Trợ năng',
+    test: /(cap nhat vneid|dinh danh (tre em|muc 2)|sap nhap|nghi dinh 70|etax mobile).{0,80}(link|http|tai app|cai dat|\.apk|quyen tro nang|ekyc)|quyen tro nang|accessibility/,
+  },
+  {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
     // Alone it is "medium": ordinary messages do not try to steer the analyser.
     id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
