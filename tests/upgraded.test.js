@@ -5,7 +5,7 @@ import { onRequest as copilotHandler } from '../functions/api/copilot.js';
 import { locate } from '../src/lib/layers.js';
 import { evaluateEntityConsistency, extractIocsAndOsintLinks, isBareLookupQuery, isNoiseOsintUrl } from '../server/osint.js';
 import { inspectCybersecurityThreats } from '../server/cybersec.js';
-import { runCopilotReply } from '../server/copilot.js';
+import { runCopilotReply } from '../server/extras/copilot.js';
 
 const postAnalyze = (body, env = {}) => analyzeHandler({
   env,
@@ -108,7 +108,7 @@ test('Emergency Copilot (/api/copilot) returns golden-hour playbook offline and 
 
   const aiReply = await runCopilotReply(
     { question: 'Cách kiểm tra Deepfake?', risk_level: 'high', risk_score: 80 },
-    { GEMINI_API_KEY: 'k' },
+    { AI_ENABLED: 'true', GEMINI_API_KEY: 'k' },
     async () => Response.json({
       modelVersion: 'gemini-test',
       candidates: [{ content: { parts: [{ text: JSON.stringify({ answer_vi: 'Yêu cầu quay nghiêng mặt 90 độ.', suggested_followups: ['Hỏi thêm?'] }) }] } }],

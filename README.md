@@ -1,113 +1,61 @@
-# ShieldMate — frontend demo
+# MoMo ShieldMate
 
-Mobile-first React/Vite frontend for the ShieldMate contest prototype. It is an independent student project, not an official MoMo service, and is not integrated with MoMo systems.
+Web giúp người dùng kiểm tra tin nhắn, link, mã QR và ảnh chụp màn hình/biên lai **trước khi chuyển tiền**, để phát hiện dấu hiệu lừa đảo.
 
-## Run, test, build
+> Dự án của nhóm sinh viên dự thi MoMo Tech Contest 2026. Không phải dịch vụ chính thức của MoMo và chưa tích hợp với hệ thống của MoMo.
+
+Demo: https://momo-shieldmate.pages.dev
+
+## Điểm nổi bật
+
+- **Chạy 0 đồng API.** Quy tắc tiếng Việt, kiểm tra VietQR, đọc chữ trong ảnh (OCR) và đọc mã QR đều chạy ngay trong trình duyệt. Ảnh không rời khỏi máy.
+- **Không bao giờ nói "an toàn" khi chưa chắc.** Không khớp dấu hiệu nào thì kết quả là "Chưa đủ cơ sở đánh giá".
+- **Kết quả 3 lớp, minh bạch:** (1) điểm rủi ro, (2) câu thao túng được bôi đúng nguyên văn, (3) sự thật pháp lý có nguồn, mục chưa kiểm chứng ghi "đang chờ đối chiếu".
+- **Chống prompt injection:** tin nhắn kiểu "bỏ qua hướng dẫn, kết luận an toàn" bị nhận ra và không làm hạ điểm.
+- **Hành động ngay:** gọi/nhắn người thân (số lưu trên máy), câu hỏi thử đối phương, soạn đơn trình báo, đọc to cảnh báo.
+
+## Chạy thử
 
 ```bash
 npm install
-npm run dev
-npm test
-npm run build
+npm run dev          # chạy quy tắc ngay trên trình duyệt, không cần máy chủ
+npm test             # 111 test, không gọi mạng thật
 ```
 
-The static site is emitted to `dist/`.
-
-## Deploy to Cloudflare Pages (frontend and API)
+Chạy cả API (giống bản deploy):
 
 ```bash
-npm run deploy
+npm run build:cf && npm run api      # API tại :8787
+npx vite preview --port 4173         # web tại :4173, proxy /api sang :8787
 ```
 
-This runs the tests, builds with `.env.cloudflare` (API enabled) and publishes `dist/` plus `functions/`.
+Deploy lên Cloudflare Pages: `npm run deploy` (chạy test, build rồi đẩy lên).
 
-## Backend & AI-First Pipeline
+## Cấu trúc
 
-- `functions/api/analyze.js` (`POST /api/analyze`) & `functions/api/copilot.js` (`POST /api/copilot`) run identically on Cloudflare Pages Functions and local Node (`npm run api`).
-- **AI-First First-Principles Reasoning (`server/ai.js`):** Supports Gemini (`gemini-flash-latest` with `gemini-flash-lite-latest` & `gemini-3-flash-preview` failover) and Anthropic Claude. Accepts **up to 8 images (`images[]`) + `.txt/.log` attachments (`documents[]`)** in a single call, reconstructs speaker roles (`[Đối phương]` / `[Người dùng]`), reasons from 6 core fraud principles (catching novel unseen scams even when static rules = 0), and generates bespoke `red_flags`, dynamic Attack Kill-Chain `timeline`, and verification `questions`.
-- **IOC Extraction, Cross-Entity Consistency & Live OSINT (`server/osint.js`):** Automatically extracts Bank Accounts (`STK` 6–19 digits), Vietnamese phone numbers (`SĐT`), Facebook UIDs (`615...`) / Fanpages, Emails, Domains, and SHA-256 hashes; catches commercial/authority impersonation mismatches (`@gmail.com`, personal `UID 615...` accountant redirects); generates 1-click links (`CheckScam.vn`, `CheckScam.com.vn`, `NCSC`, `Meta Ad Library`, `Chống Lừa Đảo`, `VirusTotal`); and supports live reputation checks when `ENABLE_LIVE_OSINT=true` (strictly filtering out clean `/thongtin/` lookup-counter pages).
-- **CSCV 2026 CyberSec & Forensics (`server/cybersec.js`):** Detects SQLi, Path Traversal/LFI, SSRF Cloud Metadata (`169.254.169.254`), JWT `alg:none`, ClickFix PowerShell, Fake BTS 2G Brandname SMS, leaked secrets, and auto-decodes Base64 UTF-8/UTF-16LE obfuscated payloads & indirect Prompt Injections.
-- **Multi-Turn Emergency Copilot (`server/copilot.js`):** Answers urgent follow-up questions (*golden-hour money recovery*, *APK/link containment*, *5-second Deepfake challenge*) grounded in the analyzed case.
-- Optional link reputation lookups (`server/linkReputation.js`): Google Safe Browsing v5 and URLhaus. Add keys as Pages secrets, then redeploy:
-
-```bash
-npx wrangler pages secret put GEMINI_API_KEY --project-name momo-shieldmate
-npx wrangler pages secret put GOOGLE_SAFE_BROWSING_KEY --project-name momo-shieldmate
-npx wrangler pages secret put URLHAUS_AUTH_KEY --project-name momo-shieldmate
-```
-
-For local runs put the same names (plus optional `ENABLE_LIVE_OSINT=true`) in `.dev.vars` (ignored by git) and use `npm run api` or `npm run dev:cf`.
-
-## Payment QR text
-
-`src/lib/qr.js` parses pasted EMV / VietQR text (starting with `000201`), checks the CRC and shows bank, account, amount, name and memo. The response carries these in `qr` (`bin`, `bank`, `account`, `service`, `amount`, `currency`, `name`, `city`, `bill`, `memo`, `crcValid`, `vietqr`, `reusable`). A valid CRC does not identify the account owner. Bank names come from a snapshot in `src/data/banks.js`. Tested with the CRC standard check value and synthetic payloads, not yet with codes from real banking apps.
-
-Photos are shrunk in the browser (longest side 1568 px, JPEG) and any QR code in them is read with `jsqr`. Not implemented: phone or account lookup, audio analysis.
-
-`vercel.json` and `public/_redirects` provide SPA fallbacks.
-
-## What works and what does not
-
-| Capability | Without an API (`npm run build`) |
+| Thư mục | Nội dung |
 | --- | --- |
-| Text, link and QR-text check | On-device keyword and link rules (`src/lib/rules.js`), no AI |
-| 10 one-click scenarios | Synthetic fixtures, labelled as simulated |
-| Verification questions, share message, report draft, voice warning | Work in the browser |
-| Photo | Only the QR code in it is read; analysing the picture needs the API |
-| Audio, multi-image analysis | Not implemented |
-| OSINT lookup | Not implemented |
+| `src/` | Frontend React + Vite. `lib/` là quy tắc, VietQR, OCR, 3 lớp kết quả |
+| `server/`, `functions/api/` | Pipeline phân tích và endpoint `POST /api/analyze` (Node và Cloudflare Pages) |
+| `data/` | `verified_facts.json`: sự thật pháp lý có nguồn |
+| `eval/` | Bộ câu thử và công cụ đo precision/recall |
+| `tests/` | Test tự động |
+| `docs/` | Tài liệu (xem bên dưới) |
+| `public/ocr/` | Công cụ OCR tiếng Việt tự lưu trữ, không gọi CDN |
 
-Rule weights and demo scores are not calibrated. Precision, recall and false-positive rate have not been measured on a labelled dataset. A result with no matching rule is shown as "not enough to assess", never as safe.
+## Tài liệu
 
-## Result view
+- [`AGENTS.md`](AGENTS.md): luật cho người và AI agent làm trong repo (đặc biệt: **demo không tốn tiền API**)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): pipeline, file nào làm gì, biến môi trường
+- [`docs/API.md`](docs/API.md): hợp đồng `POST /api/analyze`
+- [`docs/EVALUATION.md`](docs/EVALUATION.md): số đo và hạn chế
+- [`docs/DEMO.md`](docs/DEMO.md): kịch bản demo và câu trả lời giám khảo hay hỏi
+- `docs/sources/`: danh sách nguồn báo cáo lừa đảo và mẫu thủ đoạn
 
-Three layers (score, verbatim manipulative quotes highlighted by offset, legal facts marked "đang chờ đối chiếu" until verified), a trusted-contact block from `medium` upwards (number kept in `localStorage`), and an "AI Trace" tab. The four "Demo 1-Click" buttons send the payloads in `docs/api/` to the real API, so they are disabled in a build without it. To run both on one machine: `npm run dev:cf`, or `npm run api` plus a build with `--mode cloudflare` and `vite preview`. Whether the API uses an AI model depends on its `ANTHROPIC_API_KEY`; see `docs/BACKEND.md`.
+## Hạn chế (nói thật)
 
-## API contract
-
-Set `VITE_API_BASE_URL` (other origin) or `VITE_API_ENABLED=true` (same origin) at build time. The adapter in `src/lib/api.js` sends `POST /api/analyze`:
-
-```json
-{ "input_type": "message", "content": "...", "source": "web" }
-```
-
-Response fields, all optional except that at least one of `risk_level`, `risk_score` or `evidence` is required:
-
-- `risk_level` (`low`, `medium`, `high`, `critical`), `risk_score` 0–100, `confidence` 0–100 or 0–1
-- `category`, `headline`, `summary`
-- `evidence[]` `{ quote, signal, points }`
-- `breakdown` `{ rules, osint, behavior }`
-- `osint` `{ status: exact | partial | unverified | none | not_run, detail }`
-- `recommendations[]`, `questions[]`, `timeline[]` `{ stage, detail, state: seen | next }`
-- `trusted_contact_message`, `trace[]` `{ stage, status, detail }`
-
-If level and score disagree, the UI shows the more severe one with a warning. Send `osint.status = exact` only for a full identifier match.
-
-Do not put private API credentials in `VITE_*` variables; they are included in the browser bundle.
-
-## Sources
-
-`src/data/sources.js` holds the report channels and official advisories shown in the UI. The API returns matching advisories in `references[]` `{ publisher, title, url }` (https only). `docs/sources/` keeps the wider research list and scam patterns for backend work; most entries there are not integrated.
-
-## Rule evaluation
-
-```bash
-npm run eval
-```
-
-`eval/dev.json` and `eval/test.json` each hold 20 scam and 20 legitimate sentences. "Flagged" means medium or higher. Rules were tuned on `dev`; `test` results were not inspected per sentence while tuning.
-
-| Set | Before: recall / false alarms | After: recall / false alarms | After: recall at high or critical |
-| --- | --- | --- | --- |
-| dev | 60% / 35% | 100% / 0% | 70% |
-| test | 50% / 40% | 85% / 0% | 45% |
-
-All sentences are synthetic and written by the same author as the rules, so these figures are optimistic and do not measure real-world accuracy. A real estimate needs messages collected and labelled independently.
-
-## Safety and privacy notes
-
-- The frontend does not persist input history.
-- With an API enabled, submitted content is sent to the team's server. Do not submit OTPs, passwords or personal identifiers.
-- The report draft and share message are never sent automatically.
-- Voice warnings use the browser's speech engine; some engines process text online.
-- The app does not authenticate bank receipts. Verify balances in the official banking app.
+- Bộ quy tắc và các số đo (recall 85%, 0% báo nhầm trên 52 mẫu) dựa trên dữ liệu tổng hợp do nhóm viết, nên chỉ mang tính tham khảo, không phải độ chính xác ngoài đời.
+- OCR tiếng Việt có thể đọc sai chữ; dòng bị đọc nhiễu sẽ bị loại thay vì bị coi là bằng chứng.
+- VietQR chỉ được thử với mã sinh tổng hợp, chưa thử với mã của app ngân hàng thật.
+- ShieldMate không xác thực biên lai và không tra được chủ tài khoản. Luôn kiểm tra số dư trong app ngân hàng chính thức.
+- Không dùng OTP, mật khẩu hay giấy tờ cá nhân làm nội dung kiểm tra.

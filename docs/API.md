@@ -1,6 +1,6 @@
-# API contract: `POST /api/analyze` (v2, chốt 30/11)
+# API: `POST /api/analyze` (v2)
 
-Một endpoint duy nhất, JSON vào, JSON ra. Cùng một handler chạy trên Cloudflare Pages (`functions/api/analyze.js`) và Node (`npm run api`, cổng 8787). File mẫu thật trong `docs/api/`.
+Một endpoint duy nhất, JSON vào, JSON ra. Cùng một handler chạy trên Cloudflare Pages (`functions/api/analyze.js`) và Node (`npm run api`, cổng 8787). File mẫu thật trong `docs/examples/`.
 
 ## Request
 

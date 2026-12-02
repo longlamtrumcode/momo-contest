@@ -1,9 +1,9 @@
 // Interactive Multi-Turn AI Emergency Copilot (POST /api/copilot).
 // Works on Cloudflare Pages Functions and Node 18+ with Gemini/Claude + reliable golden-hour emergency playbooks.
 import Anthropic from '@anthropic-ai/sdk';
-import { aiProvider, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from './ai.js';
-import { randomTag, wrapUntrusted } from './guardrail.js';
-import { fold } from '../src/lib/rules.js';
+import { aiProvider, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL } from '../ai.js';
+import { randomTag, wrapUntrusted } from '../guardrail.js';
+import { fold } from '../../src/lib/rules.js';
 
 const COPILOT_SYSTEM = `Bạn là Trợ lý Phản ứng Khẩn cấp MoMo ShieldMate (Human-Centered AI Security Copilot).
 Người dùng vừa kiểm tra một tình huống nghi vấn lừa đảo/an ninh mạng và đang hỏi hướng xử lý tiếp theo.

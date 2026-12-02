@@ -21,54 +21,38 @@ import { demos } from './data/demos.js';
 import { featured } from './data/featured.js';
 import { analyzeContent, apiEnabled, buildRequest, normalizeAnalysis } from './lib/api.js';
 import { prepareImage } from './lib/image.js';
+import { joinOcr, recognizeImage } from './lib/ocr.js';
 import { analyzeLocally } from './lib/rules.js';
 
 const MAX_IMAGES = 8;
+const MAX_TEXT = 5000; // server limit for one request
 const MAX_DOCS = 4;
 
 const demoIcons = { alert: AlertTriangle, link: Link2, qr: QrCode, shield: Shield, money: Banknote, heart: Heart, home: Home, receipt: Receipt };
 
 const steps = [
-  ['1 Ô Nhập Hợp Nhất', 'Dán tin nhắn, nhập STK/SĐT, kéo thả hoặc Ctrl+V tới 8 ảnh & tệp .txt/.log.', 'Tự nhận diện'],
-  ['Guardrail & CSCV 2026', 'Khử ký tự ẩn, giải mã Base64, chặn Prompt Injection & quét lỗ hổng kỹ thuật.', 'Hoạt động'],
-  ['IOC & Đối chiếu OSINT', 'Bóc tách STK/SĐT/FB/Link, đối chiếu danh sách đen & kiểm tra chéo 1 chạm.', apiEnabled ? 'Trực tuyến' : 'Trên trình duyệt'],
-  ['AI-First Nguyên Lý Gốc', 'Suy luận kịch bản lừa đảo mới chưa từng gặp, tái dựng đa ảnh & 3 lớp minh bạch.', apiEnabled ? 'AI + Quy tắc' : 'Quy tắc offline'],
-  ['Copilot & Hành Động', 'Hỏi đáp khẩn cấp đa lượt, câu hỏi thử lửa, gọi người thân & tự soạn đơn trình báo.', 'Hoạt động'],
+  ['Nhập thứ bạn nhận được', 'Dán tin nhắn, đường link, chuỗi QR, hoặc chụp màn hình / biên lai.', 'Trên máy bạn'],
+  ['Đọc chữ trong ảnh', 'Ảnh được đọc ngay trong trình duyệt (OCR) và mã QR được giải mã. Ảnh không rời khỏi máy.', 'Miễn phí, offline'],
+  ['Quy tắc và kiểm tra cứng', 'Bộ quy tắc lừa đảo tiếng Việt, kiểm tra CRC/ngân hàng/người nhận của VietQR, tra link nếu có khóa.', apiEnabled ? 'Máy chủ + trình duyệt' : 'Trên trình duyệt'],
+  ['Kết quả 3 lớp', 'Điểm rủi ro, câu thao túng được bôi đúng nguyên văn, và sự thật pháp lý có nguồn.', 'Minh bạch'],
+  ['Việc cần làm ngay', 'Gọi người thân, câu hỏi thử đối phương, soạn đơn trình báo. ShieldMate không tự chuyển tiền hay nhắn tin.', 'Do bạn quyết định'],
 ];
 
 function detectLiveInput(text, images, docs) {
   const s = text.trim();
-  const hasImgs = images.length > 0;
-  const hasDocs = docs.length > 0;
-  if (images.length >= 2) {
-    return { active: true, badge: `Chùm ${images.length} ảnh hội thoại / biên lai`, pipeline: 'AI gộp ngữ cảnh đa ảnh + phân vai + bóc tách STK/Link' };
-  }
-  if (hasImgs) {
+  if (images.length) {
+    const qr = images.some((im) => im.qrPayload);
     return {
       active: true,
-      badge: images[0].qrPayload ? 'Ảnh có chứa mã QR thanh toán' : 'Ảnh chụp màn hình / biên lai',
-      pipeline: images[0].qrPayload ? 'Giải mã VietQR + AI soi biên lai & ngữ cảnh' : 'AI đọc chữ phân vai + soi dấu hiệu bất thường',
+      badge: qr ? 'Ảnh có mã QR thanh toán' : `${images.length} ảnh chụp màn hình / biên lai`,
+      pipeline: qr ? 'Giải mã VietQR + đọc chữ trong ảnh ngay trên máy' : 'Đọc chữ trong ảnh ngay trên máy rồi kiểm tra quy tắc',
     };
   }
-  if (hasDocs) {
-    return { active: true, badge: `${docs.length} tệp văn bản / log kỹ thuật`, pipeline: 'Quét CSCV 2026 (SQLi/LFI/ClickFix) + AI phân tích' };
-  }
-  if (!s) {
-    return { active: false, badge: 'Tự động nhận diện mọi dữ liệu đầu vào', pipeline: 'Hội thoại · STK/SĐT · Đường link · Nhiều ảnh (Ctrl+V) · Log' };
-  }
-  if (s.startsWith('000201')) {
-    return { active: true, badge: 'Chuỗi mã QR thanh toán (EMVCo / VietQR)', pipeline: 'Kiểm tra CRC-16, BIN ngân hàng & nội dung ẩn' };
-  }
-  if (/^\s*(?:(?:kiểm\s*tra|kiem\s*tra|check|tra\s*cứu|stk|sđt|sdt)\s*[:#-]?\s*)*\d[\d\s.\-]{5,20}\d(?:\s*(?:có\s*lừa\s*đảo\s*không|lừa\s*đảo\s*không|\?))*\s*$/iu.test(s)) {
-    return { active: true, badge: 'Tra cứu định danh (Số tài khoản / SĐT)', pipeline: 'Bóc tách IOC + đối chiếu CheckScam · NCSC · Facebook' };
-  }
-  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(top|vip|xyz|site|online|shop|vn|com)\b/i.test(s) && s.length < 180) {
-    return { active: true, badge: 'Đường link / Trang mạng nghi vấn', pipeline: 'Kiểm tra mạo danh thương hiệu + Safe Browsing / URLhaus' };
-  }
-  if (/(?:select\s+.*from|\.\.\/\.\.\/|169\.254\.169\.254|eyJhbGciOiJub25l|powershell.*-enc|win\s*\+\s*r)/i.test(s)) {
-    return { active: true, badge: 'Nhật ký / Chuỗi kỹ thuật (CSCV 2026)', pipeline: 'Quét OWASP / ClickFix / giải mã Base64 + AI' };
-  }
-  return { active: true, badge: 'Đoạn hội thoại / Tình huống giao dịch', pipeline: 'AI suy luận 6 nguyên lý gian lận + trích dẫn nguyên văn' };
+  if (docs.length) return { active: true, badge: `${docs.length} tệp văn bản`, pipeline: 'Kiểm tra nội dung tệp bằng bộ quy tắc' };
+  if (!s) return { active: false, badge: 'Tự nhận diện thứ bạn dán vào', pipeline: 'Tin nhắn · đường link · chuỗi QR · ảnh chụp màn hình' };
+  if (s.startsWith('000201')) return { active: true, badge: 'Chuỗi mã QR thanh toán (VietQR)', pipeline: 'Kiểm tra CRC-16, mã ngân hàng và nội dung ẩn' };
+  if (/https?:\/\/|www\./i.test(s) && s.length < 180) return { active: true, badge: 'Đường link nghi vấn', pipeline: 'Kiểm tra mạo danh thương hiệu và danh sách đen' };
+  return { active: true, badge: 'Tin nhắn / tình huống giao dịch', pipeline: 'Tìm dấu hiệu thao túng, giả danh, ép chuyển tiền' };
 }
 
 function App() {
@@ -111,6 +95,15 @@ function App() {
 
   const show = (result, origin, source, demoId) => setAnalysis({ result, origin, content: source, demoId, key: Date.now() });
 
+  // OCR runs in the browser; a failure only means "no text from this photo", never a verdict.
+  const readText = async (source) => {
+    try {
+      return (await recognizeImage(source)).text;
+    } catch {
+      return '';
+    }
+  };
+
   const addImageFiles = async (fileList) => {
     const files = Array.from(fileList || []).filter((f) => f.type?.startsWith('image/'));
     if (!files.length) return;
@@ -121,7 +114,7 @@ function App() {
       const prepared = [];
       for (const file of files.slice(0, slots)) {
         const item = await prepareImage(file);
-        prepared.push({ ...item, filename: file.name || `anh-${Date.now()}.jpg` });
+        prepared.push({ ...item, filename: file.name || `anh-${Date.now()}.jpg`, ocrText: await readText(item.preview) });
       }
       if (prepared.length) setImages((prev) => [...prev, ...prepared].slice(0, MAX_IMAGES));
     } catch (failure) {
@@ -192,6 +185,12 @@ function App() {
     }
   };
 
+  // The typed text plus the words read from photos, kept inside the server's size limit.
+  const withPhotoText = (source, list) => {
+    const photos = joinOcr(list.map((im) => im.ocrText));
+    return [source, photos.slice(0, Math.max(0, MAX_TEXT - source.length - 2))].filter(Boolean).join('\n\n');
+  };
+
   const handleAnalyze = (event) => {
     event.preventDefault();
     const source = content.trim();
@@ -200,23 +199,14 @@ function App() {
       return setError('Hãy dán tin nhắn, nhập STK/SĐT, dán ảnh (Ctrl+V) hoặc chọn tệp cần kiểm tra trước.');
     }
     const qrPayload = images.find((im) => im.qrPayload)?.qrPayload || (source.startsWith('000201') ? source : '');
+    const text = withPhotoText(source, images);
+    if (!text && !qrPayload && !documents.length) {
+      return setError('Chưa đọc được chữ trong ảnh. Hãy thử ảnh rõ hơn, hoặc dán nội dung vào ô. Chưa có kết luận nào.');
+    }
     if (apiEnabled) {
-      return callApi(
-        async () => buildRequest({
-          mode: 'auto',
-          content: source,
-          qrPayload,
-          image: images.length === 1 ? images[0] : null,
-          images: images.length > 1 ? images : undefined,
-          documents: documents.length ? documents : undefined,
-        }),
-        source || `[${images.length} ảnh / ${documents.length} tệp]`,
-      );
+      return callApi(async () => buildRequest({ mode: 'auto', content: text, qrPayload, documents: documents.length ? documents : undefined }), text);
     }
-    if (images.length && !qrPayload && !source && !documents.length) {
-      return setError('Phân tích nội dung ảnh cần máy chủ AI; bản offline chỉ đọc được mã QR trong ảnh. Chưa có kết luận nào.');
-    }
-    const mergedText = [source, ...documents.map((d) => `[Tệp ${d.filename}]\n${d.content}`)].filter(Boolean).join('\n\n');
+    const mergedText = [text, ...documents.map((d) => `[Tệp ${d.filename}]\n${d.content}`)].filter(Boolean).join('\n\n');
     const local = analyzeLocally(mergedText, { qrPayload: qrPayload || undefined });
     return show(normalizeAnalysis(local), 'rules', mergedText);
   };
@@ -230,8 +220,9 @@ function App() {
       const response = await fetch(item.imageUrl).catch(() => null);
       if (!response?.ok) throw new Error('Không tải được ảnh mẫu. Chưa có kết luận nào.');
       const photo = await prepareImage(await response.blob());
-      setImages([{ ...photo, filename: 'mau-bien-lai.png' }]);
-      return buildRequest({ ...item, image: photo, qrPayload: photo.qrPayload });
+      const shown = { ...photo, filename: 'mau-bien-lai.png', ocrText: await readText(photo.preview) };
+      setImages([shown]);
+      return buildRequest({ ...item, content: withPhotoText(item.content, [shown]), qrPayload: photo.qrPayload });
     }, item.content, item.id);
   };
 
@@ -248,22 +239,22 @@ function App() {
         <a className="brand" href="#top" aria-label="ShieldMate, về đầu trang">
           <span className="brand-mark"><ShieldCheck size={22} /></span>
           <span>MoMo ShieldMate</span>
-          <span className="brand-beta">AI-FIRST</span>
+          <span className="brand-beta">DEMO</span>
         </a>
         <a className="top-link" href="#about">Cách hoạt động</a>
       </header>
 
       <main id="top">
         <section className="hero">
-          <p className="eyebrow">Lá chắn AI đa phương thức trước khi chuyển tiền</p>
+          <p className="eyebrow">Lá chắn trước khi chuyển tiền</p>
           <h1>Thấy gì đó hơi lạ? Mình cùng kiểm tra nhé.</h1>
-          <p>Dán tin nhắn, nhập STK/SĐT, kéo thả hoặc nhấn <strong>Ctrl+V nhiều ảnh chụp màn hình</strong> (tối đa 8 ảnh) — AI tự nhận diện, suy luận từ nguyên lý gốc và vạch trần cái bẫy tiếp theo.</p>
+          <p>Dán tin nhắn, đường link, mã QR hoặc <strong>chụp màn hình / biên lai</strong> (kéo thả hay Ctrl+V). Mọi thứ được kiểm tra ngay trên máy bạn, ShieldMate chỉ báo dấu hiệu, không tự chuyển tiền.</p>
         </section>
 
         <div className="workspace">
           <div className="left-column">
             <section className="card" aria-labelledby="input-title">
-              <h2 id="input-title">Hộp Kiểm Tra Thông Minh (Tất cả trong 1)</h2>
+              <h2 id="input-title">Bạn vừa nhận được gì?</h2>
 
               <div className={`detect-banner ${liveDetected.active ? 'active' : ''}`}>
                 <div className="detect-title"><Sparkles size={15} /> <strong>{liveDetected.badge}</strong></div>
@@ -283,7 +274,7 @@ function App() {
                     value={content}
                     onPaste={handlePaste}
                     onChange={(event) => { reset(); setContent(event.target.value); }}
-                    placeholder="Dán đoạn chat nghi vấn, nhập STK/SĐT cần tra cứu, dán đường link lạ, hoặc kéo thả & nhấn Ctrl+V NHIỀU ẢNH chụp màn hình vào đây…"
+                    placeholder="Dán tin nhắn nghi vấn, đường link, chuỗi QR, hoặc kéo thả / Ctrl+V ảnh chụp màn hình vào đây…"
                     rows={5}
                     maxLength={5000}
                     spellCheck="false"
@@ -346,12 +337,12 @@ function App() {
                     <label htmlFor="doc-file-input" className="tool-chip">
                       <FileText size={15} /> Đính kèm .txt/.log
                     </label>
-                    {reading && <span className="fine" role="status">Đang xử lý ảnh…</span>}
+                    {reading && <span className="fine" role="status">Đang đọc chữ trong ảnh (lần đầu mất vài giây)…</span>}
                   </div>
                 </div>
 
                 <div className="input-footnote">
-                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu. Mẹo: nhấn <strong>Ctrl+V</strong> nhiều lần để ghép chuỗi ảnh chat.</span>
+                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu. Mẹo: nhấn <strong>Ctrl+V</strong> để dán ảnh chụp màn hình.</span>
                   <span>{content.length}/5000</span>
                 </div>
 
@@ -361,7 +352,7 @@ function App() {
                   </button>
                   <button className="primary-button" type="submit" disabled={busy || reading}>
                     {busy ? <span className="spinner" /> : <ScanLine size={18} />}
-                    {busy ? 'AI đang suy luận…' : 'Kiểm tra giúp mình'}
+                    {busy ? 'Đang kiểm tra…' : 'Kiểm tra giúp mình'}
                   </button>
                 </div>
               </form>
@@ -369,14 +360,14 @@ function App() {
               <p className="privacy-note">
                 <Shield size={15} />
                 <span>{apiEnabled
-                  ? 'Khi bấm kiểm tra hoặc chạy Demo 1-Click, nội dung/ảnh được gửi tới máy chủ để AI (Gemini/Anthropic) và bộ lọc bảo mật phân tích tức thì, mã nguồn không lưu trữ lại dữ liệu cá nhân.'
-                  : 'Nội dung được kiểm tra bằng bộ quy tắc ngay trên trình duyệt, không gửi đi đâu và không lưu lại.'}</span>
+                  ? 'Chữ trong ảnh được đọc ngay trên máy bạn; ảnh không được gửi đi. Chỉ phần chữ bạn dán hoặc đọc ra từ ảnh được gửi tới máy chủ của nhóm để kiểm tra bằng quy tắc, không lưu lại.'
+                  : 'Nội dung và ảnh được kiểm tra ngay trên trình duyệt, không gửi đi đâu và không lưu lại.'}</span>
               </p>
             </section>
 
             <div className="demo-column">
               <section aria-labelledby="live-title">
-                <h2 id="live-title">Demo 1-Click <span className="count">gọi API thật</span></h2>
+                <h2 id="live-title">Demo 1-Click</h2>
                 {!apiEnabled && <p className="fine">Bản build này chưa bật API nên 4 demo gọi máy chủ tạm tắt.</p>}
                 <div className="demo-grid">
                   {featured.map((item) => {
@@ -414,7 +405,7 @@ function App() {
             ) : busy ? (
               <div className="empty-state" role="status">
                 <span className="spinner large" />
-                <h2>AI đang phân tích đa tầng…</h2>
+                <h2>Đang kiểm tra…</h2>
                 <p>Chưa có kết luận. Bạn khoan chuyển tiền trong lúc chờ nhé.</p>
               </div>
             ) : (
@@ -429,7 +420,7 @@ function App() {
         </div>
 
         <section id="about" className="card about" aria-labelledby="about-title">
-          <h2 id="about-title">Cách hoạt động (AI-First · 3 Lớp Minh Bạch)</h2>
+          <h2 id="about-title">Cách hoạt động</h2>
           <ol className="steps">
             {steps.map(([title, detail, status]) => (
               <li key={title}><strong>{title}</strong><p>{detail}</p><span className="tag">{status}</span></li>

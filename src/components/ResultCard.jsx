@@ -5,18 +5,19 @@ import { buildReport } from '../lib/report.js';
 import { reportChannels } from '../data/sources.js';
 import { FactsLayer, ManipulationLayer } from './Layers.jsx';
 import FamilyHelp from './FamilyHelp.jsx';
-import OsintCyberPanel from './OsintCyberPanel.jsx';
-import EmergencyCopilot from './EmergencyCopilot.jsx';
+import OsintCyberPanel from '../extras/OsintCyberPanel.jsx';
+import { showExtras } from '../config.js';
+import EmergencyCopilot from '../extras/EmergencyCopilot.jsx';
 import TracePanel from './TracePanel.jsx';
 
 const MODE_LABELS = {
   multi_image: 'Phân tích gộp đa ảnh',
-  image: 'Giám định ảnh & biên lai',
+  image: 'Ảnh / biên lai (chữ đọc bằng OCR)',
   identifier_lookup: 'Tra cứu định danh (STK / SĐT)',
-  cyber_log: 'An ninh mạng CSCV 2026 & Log',
+  cyber_log: 'Nhật ký kỹ thuật',
   qr: 'Kiểm tra mã QR thanh toán',
   url: 'Quét đường link nghi vấn',
-  message: 'Suy luận AI hội thoại',
+  message: 'Phân tích tin nhắn',
 };
 
 const originLabels = {
@@ -159,7 +160,7 @@ export default function ResultCard({ result, origin, content, onClose }) {
             </dl>
           )}
           {result.confidence !== null && <p className="fine">Độ tin cậy do hệ thống tự báo cáo: {result.confidence <= 1 ? Math.round(result.confidence * 100) : result.confidence}%</p>}
-          <p className="fine">Điểm dùng để tham khảo, kết hợp suy luận AI nguyên lý gốc &amp; kiểm tra cứng.</p>
+          <p className="fine">Điểm chỉ để tham khảo; điểm thấp không có nghĩa là an toàn.</p>
         </div>
       )}
 
@@ -176,7 +177,7 @@ export default function ResultCard({ result, origin, content, onClose }) {
           {result.image_findings.map((item, index) => <li key={`${index}-${item.finding}`} className={item.severity}>{item.finding}</li>)}
         </ul>
       )}
-      <OsintCyberPanel result={result} />
+      {showExtras && <OsintCyberPanel result={result} />}
       <ManipulationLayer text={result.analyzed_text} items={result.layers.manipulation} />
       <FactsLayer facts={result.layers.legal_facts} />
       {result.qr && <QrDetails qr={result.qr} />}
@@ -221,7 +222,7 @@ export default function ResultCard({ result, origin, content, onClose }) {
         </Section>
       )}
 
-      <EmergencyCopilot result={result} />
+      {showExtras && <EmergencyCopilot result={result} />}
 
       {!!result.references?.length && (
         <Section title="Cảnh báo chính thức liên quan" count={result.references.length} open>

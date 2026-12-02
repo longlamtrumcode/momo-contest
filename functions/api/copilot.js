@@ -1,6 +1,6 @@
 // Cloudflare Pages Function for POST /api/copilot (Multi-turn Emergency AI Security Copilot).
 import { rateLimit } from './analyze.js';
-import { runCopilotReply } from '../../server/copilot.js';
+import { runCopilotReply } from '../../server/extras/copilot.js';
 
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 const fail = (status, error, headers) => json({ error }, status, headers);
