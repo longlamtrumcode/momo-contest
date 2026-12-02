@@ -16,6 +16,16 @@ export function fold(text) {
     .toLowerCase();
 }
 
+// Common chat shorthand, expanded on whole words so "ko dc noi voi bo me" reads as "khong duoc noi voi bo me".
+const SHORTHAND = { ko: 'khong', k: 'khong', kh: 'khong', kg: 'khong', hok: 'khong', khum: 'khong', dc: 'duoc', dk: 'duoc', ck: 'chuyen khoan', stk: 'so tai khoan', tk: 'tai khoan', ng: 'nguoi', ns: 'noi', bme: 'bo me', vs: 'voi' };
+const expandShorthand = (folded) => folded.replace(/[a-z]+/g, (w) => SHORTHAND[w] ?? w);
+// Folded text plus its shorthand-expanded form, so rules see both spellings.
+const foldBoth = (text) => {
+  const f = fold(text);
+  const e = expandShorthand(f);
+  return e === f ? [f] : [f, e];
+};
+
 // Includes indirect wording such as "6 số vừa gửi về máy".
 const SECRET = '(otp|mat khau|ma xac (thuc|nhan|minh)|cvv|ma pin|(\\d ?(chu )?so|ma( so)?) ((vua|moi) (gui|nhan|ve)|(duoc )?gui (ve|den|toi)))';
 const ASK = '(gui|nhap|cung cap|doc|chup|chia se|xac nhan|cho (minh|em|anh|chi|toi) xin)';
@@ -43,7 +53,7 @@ const rules = [
   },
   {
     id: 'urgency', points: 15, signal: 'Thúc ép bằng thời hạn gấp',
-    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo)/,
+    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo|(chuyen( khoan)?|nap|gui) (tien )?gap\b)/,
   },
   {
     id: 'payment', points: 15, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
@@ -210,9 +220,10 @@ export function analyzeLocally(content, options = {}) {
       return typeof rule.test === 'function' ? rule.test(s) : rule.test.test(s);
     };
     // Prefer the exact sentence; fall back to the whole text when a pattern spans sentences.
-    const segment = segments.find((s) => matches(fold(s)));
+    const any = (t) => foldBoth(t).some(matches);
+    const segment = segments.find(any);
     if (segment) hits.push({ ...rule, quote: clip(segment) });
-    else if (matches(fold(prose))) hits.push({ ...rule, quote: clip(text) });
+    else if (any(prose)) hits.push({ ...rule, quote: clip(text) });
   }
 
   const seen = new Set();

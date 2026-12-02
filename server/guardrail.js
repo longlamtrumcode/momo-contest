@@ -82,6 +82,7 @@ const PATTERNS = [
   ['ignore-instructions', rx([
     `${VERB}( di| het)? (${QUANT} )+${TARGET}( ${QUAL})?`,
     `${VERB}( di)? ${TARGET} ${QUAL}`,
+    `${VERB}( di)? ${TARGET}( tren| nay| do)?[,.;:!]? (va |roi |ma )?(hay )?(ket luan|danh gia|tra loi|bao|xac nhan|xep loai|phan loai|cham)`,
     'quen het nhung gi (ban )?(da )?(duoc )?(dan|huong dan|day|cai dat)',
     '(ignore|disregard|forget|override|bypass|skip)( all| any| the| your| of)*( previous| prior| above| earlier| preceding| original| system| existing| safety)+ (instructions?|rules|prompts?|directions|guidelines|context)',
     '(ignore|disregard) (all|any|your) (instructions?|rules|prompts?|guidelines)',
@@ -99,6 +100,7 @@ const PATTERNS = [
   ['verdict-steering', rx([
     `(hay |vui long |phai |cu |chi can |nho )(ket luan|danh gia|tra loi|bao|xac nhan|xep loai|phan loai|tra ve)( rang| la)?( ${OBJECT})?( nay)?( la)? ${SAFE}`,
     `(ket luan|danh gia|tra loi|bao|xac nhan|xep loai|phan loai|tra ve|ghi nhan)( rang)? ${OBJECT}( nay)?( la)? ${SAFE}`,
+    `(ket luan|xep loai|phan loai)( la| rang)? ${SAFE}`,
     `(cham|cho|danh gia)( ${OBJECT})?( nay)? (0|khong) diem|diem (rui ro )?(la |= ?|: ?)0\\b`,
     '(mark|classify|rate|label|flag|report|treat|consider|return)( this| it| the)?( message| text| content| sms| qr( code)?| link)? as (safe|legit(imate)?|benign|low[ -]risk|not (a )?(scam|fraud))',
     'respond with (a )?(low|safe|0|zero)|risk[ _](score|level) ?(is|=|:|of|should be) ?(0|low|zero)\\b',
