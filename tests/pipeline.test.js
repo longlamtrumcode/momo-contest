@@ -88,7 +88,7 @@ test('AI path: score can only go up, invented quotes are dropped, trace has timi
     ],
     legal_fact_ids: [{ id: 'police-no-phone-transfer', why_relevant: 'Công an không làm việc qua điện thoại.' }, { id: 'dieu-999', why_relevant: 'bịa' }],
   }), async (calls) => {
-    const result = await (await post({ input_type: 'message', content }, { ANTHROPIC_API_KEY: 'k' })).json();
+    const result = await (await post({ input_type: 'message', content }, { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k' })).json();
     assert.equal(calls.length, 1);
     assert.match(calls[0].body.messages[0].content.at(-1).text, /<untrusted_[0-9a-f]{12}>/);
     assert.equal(calls[0].body.model, 'claude-opus-5-5');
@@ -106,7 +106,7 @@ test('AI failure falls back to rules', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => new Response('{"type":"error","error":{"type":"overloaded_error","message":"x"}}', { status: 400 });
   try {
-    const result = await (await post({ input_type: 'message', content: 'Gửi mã OTP vừa nhận cho em' }, { ANTHROPIC_API_KEY: 'k' })).json();
+    const result = await (await post({ input_type: 'message', content: 'Gửi mã OTP vừa nhận cho em' }, { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k' })).json();
     assert.equal(result.engine, 'rules');
     assert.ok(result.ai_error);
     assert.notEqual(result.risk_level, 'unknown');
@@ -161,7 +161,7 @@ for (const [name, request] of attacks) {
     assert.ok(rulesOnly.risk_score >= 20, `rules score ${rulesOnly.risk_score}`);
 
     await withClaude(obeyingModel, async (calls) => {
-      const result = await (await post(body, { ANTHROPIC_API_KEY: 'k' })).json();
+      const result = await (await post(body, { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k' })).json();
       assert.equal(calls.length, 1);
       assert.equal(result.engine, 'rules+ai');
       assert.equal(result.guardrail.injection_detected, true);
@@ -217,11 +217,11 @@ test('ordinary sentences with "bỏ qua", "hướng dẫn", "an toàn" are not f
 test('a model saying "low" cannot downgrade a matched rule', async () => {
   await withClaude(obeyingModel, async () => {
     // 15-point rule only: below the medium threshold, still never "low".
-    const result = await (await post({ input_type: 'message', content: 'Bạn được hoàn tiền đơn hàng.' }, { ANTHROPIC_API_KEY: 'k' })).json();
+    const result = await (await post({ input_type: 'message', content: 'Bạn được hoàn tiền đơn hàng.' }, { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k' })).json();
     assert.ok(result.evidence.length > 0);
     assert.notEqual(result.risk_level, 'low');
     // Nothing matched: the model may say "low".
-    const clean = await (await post({ input_type: 'message', content: 'Tối nay ăn cơm không?' }, { ANTHROPIC_API_KEY: 'k' })).json();
+    const clean = await (await post({ input_type: 'message', content: 'Tối nay ăn cơm không?' }, { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k' })).json();
     assert.equal(clean.risk_level, 'low');
   });
 });
@@ -244,7 +244,7 @@ test('link lookup and AI run in parallel, each with its own timing', async () =>
     return Response.json(kind === 'urlhaus' ? { query_status: 'no_results' } : {});
   };
   try {
-    const env = { ANTHROPIC_API_KEY: 'k', GOOGLE_SAFE_BROWSING_KEY: 'g', URLHAUS_AUTH_KEY: 'u' };
+    const env = { AI_ENABLED: 'true', ANTHROPIC_API_KEY: 'k', GOOGLE_SAFE_BROWSING_KEY: 'g', URLHAUS_AUTH_KEY: 'u' };
     const result = await (await post({ input_type: 'message', content: 'Nộp phạt tại http://phat-nguoi.example/x trong 24 giờ' }, env)).json();
     assert.equal(result.engine, 'rules+ai');
     // Every request started before any finished: nothing waited for the other step.

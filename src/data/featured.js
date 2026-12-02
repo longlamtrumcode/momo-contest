@@ -1,7 +1,7 @@
 // Four one-click scenarios that send real requests to the API. The payloads are synthetic.
-import police from '../../docs/api/request.message.json' with { type: 'json' };
-import overlay from '../../docs/api/request.qr-overlay.json' with { type: 'json' };
-import bill from '../../docs/api/request.image.json' with { type: 'json' };
+import police from '../../docs/examples/request.message.json' with { type: 'json' };
+import overlay from '../../docs/examples/request.qr-overlay.json' with { type: 'json' };
+import bill from '../../docs/examples/request.image.json' with { type: 'json' };
 
 const fromSample = (sample) => ({
   mode: sample.input_type,

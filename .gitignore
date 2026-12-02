@@ -4,11 +4,6 @@
 /.pnp
 .pnp.*
 
-# Next.js
-/.next/
-/out/
-/build/
-
 # Production
 /dist
 
@@ -18,13 +13,6 @@
 .env.development.local
 .env.test.local
 .env.production.local
-
-# Vercel
-.vercel
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
 
 # Logs
 npm-debug.log*

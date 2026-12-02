@@ -164,7 +164,8 @@ QUY TẮC BẮT BUỘC:
 
 // Provider: AI_PROVIDER=anthropic|gemini, otherwise whichever key is set (Anthropic first).
 export function aiProvider(env) {
-	if (!env || env.AI_DISABLED === "true") return null;
+	// Paid AI is opt-in: a key alone is not enough, AI_ENABLED=true must be set too.
+	if (!env || env.AI_ENABLED !== "true" || env.AI_DISABLED === "true") return null;
 	const wanted = (env.AI_PROVIDER || "").toLowerCase();
 	if (wanted === "gemini") return env.GEMINI_API_KEY ? "gemini" : null;
 	if (wanted === "anthropic") return env.ANTHROPIC_API_KEY ? "anthropic" : null;

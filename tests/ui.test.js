@@ -10,7 +10,7 @@ import { analyzeLocally } from '../src/lib/rules.js';
 import { demos } from '../src/data/demos.js';
 import { featured } from '../src/data/featured.js';
 
-const sample = (name) => JSON.parse(readFileSync(new URL(`../docs/api/${name}.json`, import.meta.url), 'utf8'));
+const sample = (name) => JSON.parse(readFileSync(new URL(`../docs/examples/${name}.json`, import.meta.url), 'utf8'));
 
 test('adapter keeps the v2 fields', () => {
   const payload = sample('response.message.ai');
@@ -92,4 +92,12 @@ test('the four one-click payloads are accepted by the API', async () => {
     const result = normalizeAnalysis(await response.json());
     assert.ok(['medium', 'high', 'critical'].includes(result.risk_level), `${item.id}: ${result.risk_level}`);
   }
+});
+
+test('OCR cleaning drops noise lines and keeps real text', async () => {
+  const { cleanOcrText, joinOcr } = await import('../src/lib/ocr.js');
+  const raw = "NGÂN HÀNG DEMO\n  Số tài khoản nhận 0000 1111 2222 \n\n— — —\nDữ Tiểũ tông hợp cũo cuộc thi KRõng'BRsf Bien Tai tiệF\nMã giao dịch FT2633 5XXXX";
+  assert.equal(cleanOcrText(raw), 'NGÂN HÀNG DEMO\nSố tài khoản nhận 0000 1111 2222\nMã giao dịch FT2633 5XXXX');
+  assert.equal(cleanOcrText(null), '');
+  assert.equal(joinOcr(['', 'abc', { text: 'xyz' }]), '[Chữ đọc từ ảnh #2]\nabc\n\n[Chữ đọc từ ảnh #3]\nxyz');
 });

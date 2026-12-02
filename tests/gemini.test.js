@@ -31,20 +31,23 @@ const output = {
 
 test("aiProvider picks by key and AI_PROVIDER", () => {
 	assert.equal(aiProvider({}), null);
-	assert.equal(aiProvider({ GEMINI_API_KEY: "g" }), "gemini");
+	assert.equal(aiProvider({ AI_ENABLED: "true", GEMINI_API_KEY: "g" }), "gemini");
 	assert.equal(
-		aiProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g" }),
+		aiProvider({ AI_ENABLED: "true", ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g" }),
 		"anthropic",
 	);
 	assert.equal(
 		aiProvider({
+			AI_ENABLED: "true",
 			ANTHROPIC_API_KEY: "a",
 			GEMINI_API_KEY: "g",
 			AI_PROVIDER: "gemini",
 		}),
 		"gemini",
 	);
-	assert.equal(aiProvider({ GEMINI_API_KEY: "g", AI_DISABLED: "true" }), null);
+	assert.equal(aiProvider({ AI_ENABLED: "true", GEMINI_API_KEY: "g", AI_DISABLED: "true" }), null);
+	// A key alone never turns AI on: the demo must not spend money by accident.
+	assert.equal(aiProvider({ GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: "a" }), null);
 });
 
 test("Gemini request uses header key, JSON schema, wrapped content; parses output", async () => {
@@ -64,7 +67,7 @@ test("Gemini request uses header key, JSON schema, wrapped content; parses outpu
 		);
 	};
 	const result = await analyzeWithGemini({
-		env: { GEMINI_API_KEY: "secret" },
+		env: { AI_ENABLED: "true", GEMINI_API_KEY: "secret" },
 		text: "chuyển ngay",
 		rules,
 		qrChecks: [],
@@ -89,7 +92,7 @@ test("Gemini HTTP error does not leak content", async () => {
 		});
 	await assert.rejects(
 		analyzeWithGemini({
-			env: { GEMINI_API_KEY: "k" },
+			env: { AI_ENABLED: "true", GEMINI_API_KEY: "k" },
 			text: "bí mật",
 			rules,
 			qrChecks: [],
@@ -121,7 +124,7 @@ test("Gemini falls back to the next model when overloaded", async () => {
 		);
 	};
 	const result = await analyzeWithGemini({
-		env: { GEMINI_API_KEY: "k" },
+		env: { AI_ENABLED: "true", GEMINI_API_KEY: "k" },
 		text: "chuyển ngay",
 		rules,
 		qrChecks: [],

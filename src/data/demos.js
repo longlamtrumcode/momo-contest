@@ -113,21 +113,6 @@ export const demos = [
     share: 'Mình nhận được yêu cầu cài app thuế từ link lạ. Mình chưa cài. Bạn kiểm tra giúp mình nhé.',
   }),
   demo({
-    id: 'security-log', icon: 'shield', title: 'Log và tên miền lạ', caption: 'An ninh mạng CSCV 2026',
-    content: 'LOG MÔ PHỎNG: 10:02 powershell -enc [đã lược bỏ] ; 10:02 kết nối đến update-service.example/payload ; 10:03 tạo tác vụ khởi động cùng hệ thống.',
-    headline: 'Chuỗi hành vi giống mã độc',
-    summary: 'Lệnh bị mã hóa, kết nối ra tên miền lạ và tự khởi động cùng hệ thống cần được điều tra.',
-    signals: [
-      ['powershell -enc', 'Lệnh mã hóa để che nội dung', 30, 'rules'],
-      ['tạo tác vụ khởi động cùng hệ thống', 'Dấu hiệu duy trì hiện diện', 25, 'behavior'],
-      ['update-service.example/payload', 'Kết nối đến tên miền chưa rõ để tải payload', 25, 'rules'],
-    ],
-    recommendations: ['Cô lập máy khỏi mạng.', 'Giữ nguyên log và báo bộ phận an ninh.', 'Đổi mật khẩu từ một thiết bị sạch.'],
-    questions: ['Tác vụ này do ai tạo và có trong kế hoạch bảo trì không?', 'Tên miền thuộc sở hữu của đơn vị nào?'],
-    timeline: [['Thực thi', 'Chạy lệnh đã mã hóa.'], ['Liên lạc', 'Kết nối ra ngoài tải thêm.'], ['Bám trụ', 'Tạo tác vụ khởi động.'], ['Có thể tiếp theo', 'Đánh cắp dữ liệu hoặc lan sang máy khác.', 'next']],
-    share: 'Máy mình có log đáng ngờ giống mã độc. Bạn xem giúp mình trước khi mình dùng tiếp nhé.',
-  }),
-  demo({
     id: 'wrong-memo', icon: 'money', title: 'Sai nội dung, kế toán giả', caption: 'Đòi chuyển thêm tiền',
     content: 'Kế toán báo: chị ghi sai nội dung chuyển khoản nên tiền bị treo. Chị chuyển thêm 5.000.000đ đúng nội dung trong 15 phút thì hệ thống hoàn cả hai.',
     headline: 'Đòi chuyển thêm để sửa nội dung',
