@@ -35,6 +35,7 @@ const ruleTactic = {
   sextortion: 'fear', 'personal-info': 'credential', 'foreign-persona': 'impersonation', 'wrong-number': 'impersonation',
   'foreign-gift': 'lure', 'off-platform': 'isolation',
   'fake-deduction': 'fear', 'spam-gambling': 'lure',
+  'vote-lure': 'impersonation',
   injection: 'injection', evasion: 'other',
 };
 
