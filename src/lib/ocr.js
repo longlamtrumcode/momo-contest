@@ -18,6 +18,8 @@ export function cleanOcrText(raw) {
     .map((line) => line.replace(/[ \t]+/g, ' ').trim())
     // Lines made only of symbols are scanner noise, not text.
     .filter((line) => /[\p{L}\p{N}]/u.test(line))
+    // Icons, QR frames and status bars come out as lines full of #, ®, «, | and similar marks.
+    .filter((line) => /https?:|www\./i.test(line) || !/[#$^*{}|<>~_\«»®©¡™•¤]/.test(line))
     .filter((line) => !line.split(' ').some(isGarbled));
   return lines.join('\n').slice(0, OCR_MAX_CHARS);
 }
@@ -52,12 +54,15 @@ function getWorker() {
 }
 
 const OCR_MAX_SIDE = 2400;
+const OCR_MIN_SHORT = 1100;
 
 // Draws the photo for the OCR engine. Dark-mode chats and coloured bubbles are the usual failure,
 // so the darkest colour channel is used as grey (white text on a blue bubble stays high-contrast),
 // dark pictures are inverted and the contrast is stretched. Measured on light and dark chat screenshots.
 export function drawForOcr(bitmap, { enhance = true } = {}) {
-  const scale = Math.min(1, OCR_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  // Small screenshots (a 380 px wide phone capture) are enlarged: the engine reads text best at about 1000+ px wide.
+  const shortest = Math.min(bitmap.width, bitmap.height);
+  const scale = Math.min(OCR_MAX_SIDE / Math.max(bitmap.width, bitmap.height), Math.max(1, OCR_MIN_SHORT / shortest));
   const canvas = Object.assign(document.createElement('canvas'), {
     width: Math.max(1, Math.round(bitmap.width * scale)),
     height: Math.max(1, Math.round(bitmap.height * scale)),
@@ -65,6 +70,7 @@ export function drawForOcr(bitmap, { enhance = true } = {}) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   if (!enhance) return canvas;
 

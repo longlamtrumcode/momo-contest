@@ -108,3 +108,9 @@ test('OCR cleaning keeps brand spellings such as MoMo and VietQR', async () => {
   assert.equal(cleanOcrText(text), text);
   assert.equal(cleanOcrText("Dữ Tiểũ cũo thi KRõng'BRsf Bien\nSố 0123"), 'Số 0123');
 });
+
+test('OCR cleaning drops icon noise but keeps links and short chat words', async () => {
+  const { cleanOcrText } = await import('../src/lib/ocr.js');
+  const text = 'Eifcxr.#l\n®@G ® ¡ni ca\nok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2';
+  assert.equal(cleanOcrText(text), 'ok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2');
+});
