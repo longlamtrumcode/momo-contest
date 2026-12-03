@@ -38,6 +38,8 @@ const ruleTactic = {
   'vote-lure': 'impersonation',
   'debt-threat': 'fear',
   'parcel-fee': 'pretext', 'fake-gov-app': 'authority', 'account-rental': 'lure', 'kidnap-hoax': 'fear', 'card-topup': 'impersonation',
+  'job-deposit': 'lure', 'customs-fee': 'pretext', 'tax-threat': 'authority', 'shipper-prepay': 'pretext', 'stranded-plea': 'impersonation',
+  'scholarship-fee': 'lure', 'advance-promise': 'lure', 'cheap-prepay': 'lure',
   injection: 'injection', evasion: 'other',
 };
 

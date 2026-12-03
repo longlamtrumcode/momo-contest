@@ -73,7 +73,7 @@ const rules = [
   },
   {
     id: 'reward', points: 15, signal: 'Lời hứa quà, hoàn tiền hoặc trúng thưởng',
-    test: /(trung thuong|nhan qua|hoan tien|duoc hoan)/,
+    test: /(\btrung thuong|\bnhan qua|\bhoan tien|\bduoc hoan)/,
   },
   {
     id: 'app-install', points: 30, signal: 'Yêu cầu cài ứng dụng ngoài kho chính thức',
@@ -184,7 +184,7 @@ const rules = [
   },
   {
     id: 'debt-threat', points: 40, signal: 'Nhắc nợ kiểu dọa: “báo động nợ”, “không có quyền khiếu nại”, dọa liên hệ bạn bè người thân',
-    test: /bao dong no|khong co quyen khieu nai|(lien he|bao|goi cho) (ban be|nguoi than|danh ba).{0,40}(do|vi) (sai|no|vi pham|khong thanh toan)|(the|no|khoan vay).{0,80}qua han.{0,200}(lien he (ban be|nguoi than)|dang bao dong)/,
+    test: /bao dong no|khong co quyen khieu nai|(lien he|bao|goi cho) (ban be|nguoi than|danh ba).{0,40}(do|vi) (sai|no|vi pham|khong thanh toan)|(the|no|khoan vay).{0,80}qua han.{0,200}(lien he (ban be|nguoi than)|dang bao dong)|(giay bao|thong bao|noi dung).{0,25}(den|toi|cho) (cong ty|noi lam viec|nguoi than|ban be).{0,40}(nhac no|thu hoi|no)|(khoan vay|no).{0,60}qua han.{0,150}(giay bao|thong bao).{0,25}(den|toi|cho) (cong ty|noi lam viec|nguoi than)/,
   },
   {
     id: 'parcel-fee', points: 35, signal: 'Giả bưu điện/vận chuyển báo kiện hàng bị giữ, bắt cập nhật qua link hoặc nộp phí',
@@ -205,6 +205,38 @@ const rules = [
   {
     id: 'card-topup', points: 40, signal: 'Nhờ nạp thẻ cào/thẻ game hộ với lý do mất tài khoản hoặc kẹt tiền',
     test: /(nap|mua|gui|chuyen).{0,10}(the cao|the game|card dien thoai).{0,60}(giup|\bho\b)|(lo|mat|bi hack|bi khoa) (tai khoan|nick).{0,100}(nap|the cao|muon|chuyen)/,
+  },
+  {
+    id: 'job-deposit', points: 40, signal: 'Tuyển việc “nhẹ lương cao” nhưng bắt đóng cọc hoặc tiền đồng phục',
+    test: /(tuyen|can).{0,80}(nhan vien|cong tac vien|ban hang|lam viec|viec lam).{0,200}(dong coc|tien dong phuc|phi dong phuc|phi ho so|nop phi|dong phi)/,
+  },
+  {
+    id: 'customs-fee', points: 35, signal: 'Hàng/quà “bị giữ ở hải quan”, bắt đóng phí để nhận',
+    test: /(hai quan|giu hang|kien hang bi giu).{0,100}(em|ban|anh|chi|quy khach) (can |phai |hay |vui long )?(dong|nop|chuyen|thanh toan).{0,30}(phi|thue|\d)/,
+  },
+  {
+    id: 'tax-threat', points: 45, signal: 'Giả cơ quan thuế báo “nợ thuế”, dọa khởi tố và bắt chuyển khoản ngay',
+    test: /no thue.{0,150}(khoi to|bi (bat|truy to|xu phat|cuong che)|trong (24|48) ?(h|gio)|chuyen khoan|nop ngay)/,
+  },
+  {
+    id: 'shipper-prepay', points: 35, signal: 'Tự nhận shipper, đòi chuyển khoản trước tiền ship/đơn hàng',
+    test: /(shipper|giao hang|nguoi giao).{0,120}(thanh toan|chuyen khoan|ck).{0,30}(truoc|qua so|vao so|so nay)|(chuyen khoan|thanh toan) (truoc )?.{0,25}(tien ship|phi ship|phi van chuyen).{0,60}(so nay|stk|tai khoan)/,
+  },
+  {
+    id: 'stranded-plea', points: 40, signal: 'Kêu cứu “bị cướp/mất ví, kẹt ở xa” rồi nhờ chuyển tiền',
+    test: /(bi cuop|mat (vi|dien thoai|giay to)|het tien|ket (o|tai)|cuu (em|anh|chi|minh)).{0,120}(chuyen|gui|ung).{0,40}(\d[\d.,]* ?(tr|trieu|k|nghin|ngan)\b|giup)/,
+  },
+  {
+    id: 'scholarship-fee', points: 40, signal: 'Báo trúng học bổng/xét tuyển nhưng bắt đóng phí để giữ suất',
+    test: /hoc bong.{0,120}(dong|nop|chuyen).{0,30}(phi|le phi|tien)|(dong|nop) (phi|tien|le phi) .{0,15}giu (suat|cho)/,
+  },
+  {
+    id: 'advance-promise', points: 40, signal: 'Nhờ “ứng trước tiền thủ tục” rồi hứa hoàn gấp đôi',
+    test: /ung truoc.{0,40}(thu tuc|phi|ho so).{0,80}(hoan|gap doi|nhan lai|tra lai|loi)/,
+  },
+  {
+    id: 'cheap-prepay', points: 35, signal: 'Bán hàng giá rẻ bất thường, bắt chuyển khoản/cọc trước',
+    test: /(giam gia|gia re|chi).{0,40}(iphone|samsung|macbook|laptop|\bxe\b|\bsh\b).{0,100}(chuyen khoan truoc|coc truoc|dat coc|thanh toan truoc|chuyen truoc)/,
   },
   {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
