@@ -379,3 +379,26 @@ tr.failed td { background: #fdecea; }
 .conclusion ol { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
 .conclusion li { margin: 2px 0; }
 .conclusion-critical, .conclusion-high { font-weight: 600; }
+
+/* ---- Visual polish (CSS only: colour, depth, spacing) ---- */
+body { background: radial-gradient(1100px 420px at 50% -120px, #e3efe5 0%, rgba(248, 245, 238, 0) 70%), var(--bg); }
+.topbar { position: sticky; top: 0; z-index: 5; background: rgba(248, 245, 238, 0.86); backdrop-filter: blur(8px); }
+.brand-mark { background: linear-gradient(135deg, #3b7a58, var(--green-dark)); box-shadow: 0 4px 10px rgba(47, 98, 70, 0.28); }
+.hero .eyebrow { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #e3efe5; }
+.hero h1 { letter-spacing: -0.01em; }
+.card { box-shadow: 0 1px 2px rgba(41, 59, 49, 0.05), 0 8px 24px rgba(41, 59, 49, 0.06); }
+.primary-button { background: linear-gradient(135deg, #3b7a58, var(--green-dark)); box-shadow: 0 6px 14px rgba(47, 98, 70, 0.28); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.primary-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 18px rgba(47, 98, 70, 0.34); }
+.primary-button:active:not(:disabled) { transform: translateY(0); }
+textarea:focus { box-shadow: 0 0 0 3px rgba(47, 98, 70, 0.16); }
+.verdict-box { box-shadow: 0 6px 18px rgba(41, 59, 49, 0.08); }
+@media (prefers-reduced-motion: reduce) { .primary-button { transition: none; } }
+
+@media (max-width: 560px) {
+  .topbar { min-height: 60px; gap: 8px; }
+  .brand { font-size: 17px; gap: 8px; white-space: nowrap; }
+  .brand-mark { width: 32px; height: 32px; }
+  .top-link { font-size: 13px; white-space: nowrap; }
+  .card { padding: 16px; }
+  .hero { padding-top: 18px; }
+}
