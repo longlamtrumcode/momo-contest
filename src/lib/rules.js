@@ -145,6 +145,32 @@ const rules = [
     test: /bao hiem.{0,80}(hoan (tien|phi)|dao han|tien bao hiem|den han).{0,100}(cccd|can cuoc|goi lai|giay to|lien he lai|cung cap)/,
   },
   {
+    id: 'sextortion', points: 45, keepAdvice: true, signal: 'Dọa phát tán ảnh/clip nhạy cảm (kể cả ảnh ghép AI) để tống tiền',
+    test: /(anh|clip|video|hinh).{0,25}(nhay cam|nong|rieng tu|ghep).{0,120}(phat tan|dang len|gui cho|tung len|chuyen|tien)|(phat tan|tung len).{0,40}(anh|clip|video).{0,80}(chuyen|tien|neu khong)/,
+  },
+  {
+    id: 'personal-info', points: 30, signal: 'Xin ảnh CCCD, ngày sinh hoặc giấy tờ cá nhân',
+    // Official in-person notices ("đến bộ phận tiếp dân Công an phường") also ask for ID; those are left to the news check.
+    test: (s) => /(gui|cung cap|chup|cho (minh|em|anh|toi) xin|xac nhan|nhap|doc).{0,30}(\bcccd\b|\bcmnd\b|can cuoc|anh (the|hai mat|mat truoc|mat sau)|ngay sinh|giay to tuy than)/.test(s)
+      && !/tiep dan|den (truc tiep|bo phan|tru so|uy ban)|cong an (phuong|xa)/.test(s),
+  },
+  {
+    id: 'foreign-persona', points: 30, signal: 'Tự nhận quân nhân, Việt kiều, nhân viên ngoại giao… (thường “góa vợ”) để làm quen',
+    test: /(quan nhan|bo doi|ngoai giao|nhan vien chinh phu|viet kieu|ky su dau khi|ky su.{0,15}nuoc ngoai).{0,140}(vo (mat|that)|goa|lam quen|tim hieu|ket ban|hen ho)/,
+  },
+  {
+    id: 'wrong-number', points: 20, signal: 'Tin “nhắn nhầm số” từ người lạ để bắt chuyện',
+    test: /(nhan|gui) nham (so|nguoi)|\bnham so\b.{0,40}(xin loi|lam quen|ket ban)|xin loi.{0,25}nham so/,
+  },
+  {
+    id: 'foreign-gift', points: 25, signal: 'Hứa tặng quà hoặc tiền từ nước ngoài',
+    test: /(tang|gui|chuyen).{0,30}(qua|tien|usd|bao hiem|bao ve).{0,50}(nuoc ngoai|usd|\bphap\b|\bmy\b|tu (uc|anh|duc|nhat|han))/,
+  },
+  {
+    id: 'off-platform', points: 15, signal: 'Kéo sang Zalo/Telegram/Viber để nói chuyện riêng',
+    test: /(ket ban|nhan|lien he|chat|add|them).{0,20}(zalo|telegram|viber|whatsapp|signal)/,
+  },
+  {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
     // Alone it is "medium": ordinary messages do not try to steer the analyser.
     id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
