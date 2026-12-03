@@ -2,9 +2,17 @@ import { segments } from '../lib/highlight.js';
 
 export function ManipulationLayer({ text, items }) {
   if (!text.trim() && !items.length) return null;
+  if (!items.length) {
+    return (
+      <section className="layer layer-compact">
+        <h3><span className="layer-no">Lớp 2</span> Câu chữ mang tính thao túng <span className="count">0</span></h3>
+        <p className="fine">Chưa trích được câu thao túng nguyên văn nào. Điều này không có nghĩa là nội dung an toàn.</p>
+      </section>
+    );
+  }
   return (
     <section className="layer">
-      <h3><span className="layer-no">Lớp 2</span> Nguyên văn câu thao túng <span className="count">{items.length}</span></h3>
+      <h3><span className="layer-no">Lớp 2</span> Câu chữ mang tính thao túng <span className="count">{items.length}</span></h3>
       {text.trim() && (
         <p className="analyzed">
           {segments(text, items).map((piece) => (piece.spans.length
@@ -12,21 +20,19 @@ export function ManipulationLayer({ text, items }) {
             : <span key={piece.start}>{piece.text}</span>))}
         </p>
       )}
-      {items.length ? (
-        <ul className="quotes">
-          {items.map((item, index) => (
-            <li key={`${index}-${item.start}`} className={`tactic-${item.tactic}`}>
-              <blockquote>“{item.quote}”</blockquote>
-              <p>
-                <strong>{item.tactic_label}</strong>
-                {item.source === 'ai' && <span className="tag">AI</span>}
-                {item.source === 'guardrail' && <span className="tag">Guardrail</span>}
-              </p>
-              {item.explanation && <p>{item.explanation}</p>}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="fine">Chưa trích được câu thao túng nào. Điều này không có nghĩa là nội dung an toàn.</p>}
+      <ul className="quotes">
+        {items.map((item, index) => (
+          <li key={`${index}-${item.start}`} className={`tactic-${item.tactic}`}>
+            <blockquote>“{item.quote}”</blockquote>
+            <p>
+              <strong>{item.tactic_label}</strong>
+              {item.source === 'ai' && <span className="tag">AI</span>}
+              {item.source === 'guardrail' && <span className="tag">Guardrail</span>}
+            </p>
+            {item.explanation && <p>{item.explanation}</p>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

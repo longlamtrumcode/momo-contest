@@ -31,32 +31,51 @@ const MAX_DOCS = 4;
 const demoIcons = { alert: AlertTriangle, link: Link2, qr: QrCode, shield: Shield, money: Banknote, heart: Heart, home: Home, receipt: Receipt };
 
 const steps = [
-  ['Nhập thứ bạn nhận được', 'Dán tin nhắn, đường link, chuỗi QR, hoặc chụp màn hình / biên lai.', 'Trên máy bạn'],
-  ['Đọc chữ trong ảnh', 'Ảnh được đọc ngay trong trình duyệt (OCR) và mã QR được giải mã. Ảnh không rời khỏi máy.', 'Miễn phí, offline'],
-  ['Quy tắc và kiểm tra cứng', 'Bộ quy tắc lừa đảo tiếng Việt, kiểm tra CRC/ngân hàng/người nhận của VietQR, tra link nếu có khóa.', apiEnabled ? 'Máy chủ + trình duyệt' : 'Trên trình duyệt'],
-  ['Kết quả 3 lớp', 'Điểm rủi ro, câu thao túng được bôi đúng nguyên văn, và sự thật pháp lý có nguồn.', 'Minh bạch'],
-  ['Việc cần làm ngay', 'Gọi người thân, câu hỏi thử đối phương, soạn đơn trình báo. ShieldMate không tự chuyển tiền hay nhắn tin.', 'Do bạn quyết định'],
+  ['Đưa nội dung vào', 'Dán tin nhắn, đường link, STK/SĐT, mã QR hoặc kéo thả / Ctrl+V ảnh chụp màn hình, biên lai.', 'Trên máy bạn'],
+  ['Đọc ảnh & giải mã QR', 'Ảnh được đọc chữ (OCR) và giải mã VietQR trực tiếp trong trình duyệt. Ảnh gốc không rời khỏi máy.', '0đ · Offline'],
+  ['Kiểm tra đa tầng', 'Quy tắc lừa đảo VN, nhận diện tên miền giả mạo, kiểm tra biên lai, đối sánh bộ nhớ thủ đoạn & mã độc.', apiEnabled ? 'Máy chủ + Trình duyệt' : 'Trên trình duyệt'],
+  ['Giải thích 3 lớp', 'Mức rủi ro, bôi sáng nguyên văn câu thao túng và dẫn nguồn sự thật pháp lý đã kiểm chứng.', 'Minh bạch'],
+  ['Hành động an toàn', 'Gợi ý việc làm ngay, gọi người thân, câu hỏi kiểm chứng và soạn sẵn đơn trình báo khi cần.', 'Do bạn quyết định'],
 ];
 
 function detectLiveInput(text, images, docs) {
   const s = text.trim();
   if (images.length) {
     const qr = images.some((im) => im.qrPayload);
+    const readCount = images.filter((im) => im.ocrText?.trim()).length;
     return {
       active: true,
+      isQr: qr,
       badge: qr ? 'Ảnh có mã QR thanh toán' : `${images.length} ảnh chụp màn hình / biên lai`,
-      pipeline: qr ? 'Giải mã VietQR + đọc chữ trong ảnh ngay trên máy' : 'Đọc chữ trong ảnh ngay trên máy rồi kiểm tra quy tắc',
+      pipeline: qr
+        ? 'Giải mã VietQR + đọc chữ trong ảnh ngay trên máy'
+        : `Đọc chữ trực tiếp trên máy (${readCount}/${images.length} ảnh có chữ) rồi phân tích rủi ro`,
     };
   }
-  if (docs.length) return { active: true, badge: `${docs.length} tệp văn bản`, pipeline: 'Kiểm tra nội dung tệp bằng bộ quy tắc' };
-  if (!s) return { active: false, badge: 'Tự nhận diện thứ bạn dán vào', pipeline: 'Tin nhắn · đường link · chuỗi QR · ảnh chụp màn hình' };
-  if (s.startsWith('000201')) return { active: true, badge: 'Chuỗi mã QR thanh toán (VietQR)', pipeline: 'Kiểm tra CRC-16, mã ngân hàng và nội dung ẩn' };
-  if (/https?:\/\/|www\./i.test(s) && s.length < 180) return { active: true, badge: 'Đường link nghi vấn', pipeline: 'Kiểm tra mạo danh thương hiệu và danh sách đen' };
-  return { active: true, badge: 'Tin nhắn / tình huống giao dịch', pipeline: 'Tìm dấu hiệu thao túng, giả danh, ép chuyển tiền' };
+  if (docs.length) {
+    return { active: true, isQr: false, badge: `${docs.length} tệp văn bản đính kèm`, pipeline: 'Quét nội dung tệp, dấu hiệu lừa đảo và lệnh đáng ngờ' };
+  }
+  if (!s) {
+    return { active: false, isQr: false, badge: 'Tự nhận diện thứ bạn dán vào', pipeline: 'Tin nhắn · Đường link · Mã QR · STK/SĐT · Ảnh chụp màn hình' };
+  }
+  if (s.startsWith('000201')) {
+    return { active: true, isQr: true, badge: 'Chuỗi mã QR thanh toán (VietQR)', pipeline: 'Kiểm tra mã toàn vẹn CRC-16, ngân hàng, người nhận và nội dung ẩn' };
+  }
+  if (/^(?:https?:\/\/|www\.)\S+$/i.test(s) || (/https?:\/\/|www\./i.test(s) && s.length < 180)) {
+    return { active: true, isQr: false, badge: 'Đường link nghi vấn', pipeline: 'Kiểm tra tên miền giả mạo thương hiệu, dịch vụ bị lợi dụng và danh sách đen' };
+  }
+  if (/^(?:\+?84|0)?[\d\s.\-]{8,19}$/.test(s) && s.replace(/\D/g, '').length >= 8) {
+    return { active: true, isQr: false, badge: 'Số tài khoản / Số điện thoại', pipeline: 'Trích xuất định danh và tạo nút đối chiếu nhanh trên nguồn công khai' };
+  }
+  if (/(?:\b(?:powershell|cmd\.exe|curl|wget|bash\s+-c)\b|union\s+select|\.\.\/\.\.\/|eyJ[A-Za-z0-9_-]{8,}\.)/i.test(s)) {
+    return { active: true, isQr: false, badge: 'Đoạn lệnh / Nhật ký kỹ thuật', pipeline: 'Quét mã độc ClickFix, SQLi, SSRF, LFI và chuỗi ẩn Base64' };
+  }
+  return { active: true, isQr: false, badge: 'Tin nhắn / Tình huống giao dịch', pipeline: 'Tìm câu thao túng, đối chiếu thủ đoạn lừa đảo và dự đoán bẫy tiếp theo' };
 }
 
 function App() {
   const [content, setContent] = useState('');
+  const [expected, setExpected] = useState({ account: '', name: '' });
   const [analysis, setAnalysis] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,12 +83,14 @@ function App() {
   const [documents, setDocuments] = useState([]);
   const [reading, setReading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [demoTab, setDemoTab] = useState(apiEnabled ? 'live' : 'sim');
   const request = useRef(null);
   const resultRef = useRef(null);
   const imgInputRef = useRef(null);
   const docInputRef = useRef(null);
 
   const liveDetected = detectLiveInput(content, images, documents);
+  const extractedPhotoText = joinOcr(images.map((im) => im.ocrText));
 
   const reset = () => {
     request.current?.abort();
@@ -82,6 +103,7 @@ function App() {
   const clearAttachments = () => {
     setImages([]);
     setDocuments([]);
+    setExpected({ account: '', name: '' });
     setReading(false);
     if (imgInputRef.current) imgInputRef.current.value = '';
     if (docInputRef.current) docInputRef.current.value = '';
@@ -196,18 +218,28 @@ function App() {
     const source = content.trim();
     reset();
     if (!source && !images.length && !documents.length) {
-      return setError('Hãy dán tin nhắn, nhập STK/SĐT, dán ảnh (Ctrl+V) hoặc chọn tệp cần kiểm tra trước.');
+      return setError('Hãy dán tin nhắn, đường link, STK/SĐT, dán ảnh (Ctrl+V) hoặc chọn tệp cần kiểm tra trước.');
     }
     const qrPayload = images.find((im) => im.qrPayload)?.qrPayload || (source.startsWith('000201') ? source : '');
     const text = withPhotoText(source, images);
     if (!text && !qrPayload && !documents.length) {
-      return setError('Chưa đọc được chữ trong ảnh. Hãy thử ảnh rõ hơn, hoặc dán nội dung vào ô. Chưa có kết luận nào.');
+      return setError('Chưa đọc được chữ trong ảnh. Hãy thử ảnh rõ hơn, hoặc gõ/dán nội dung vào ô. Chưa có kết luận nào.');
     }
+    const hasExpected = expected.account.trim() || expected.name.trim();
     if (apiEnabled) {
-      return callApi(async () => buildRequest({ mode: 'auto', content: text, qrPayload, documents: documents.length ? documents : undefined }), text);
+      return callApi(
+        async () => buildRequest({
+          mode: 'auto',
+          content: text,
+          qrPayload,
+          expected: qrPayload && hasExpected ? expected : undefined,
+          documents: documents.length ? documents : undefined,
+        }),
+        text,
+      );
     }
     const mergedText = [text, ...documents.map((d) => `[Tệp ${d.filename}]\n${d.content}`)].filter(Boolean).join('\n\n');
-    const local = analyzeLocally(mergedText, { qrPayload: qrPayload || undefined });
+    const local = analyzeLocally(mergedText, { qrPayload: qrPayload || undefined, expected: qrPayload && hasExpected ? expected : undefined });
     return show(normalizeAnalysis(local), 'rules', mergedText);
   };
 
@@ -246,15 +278,15 @@ function App() {
 
       <main id="top">
         <section className="hero">
-          <p className="eyebrow">Lá chắn trước khi chuyển tiền</p>
-          <h1>Thấy gì đó hơi lạ? Mình cùng kiểm tra nhé.</h1>
-          <p>Dán tin nhắn, đường link, mã QR hoặc <strong>chụp màn hình / biên lai</strong> (kéo thả hay Ctrl+V). Mọi thứ được kiểm tra ngay trên máy bạn, ShieldMate chỉ báo dấu hiệu, không tự chuyển tiền.</p>
+          <p className="eyebrow">Lá chắn cảnh báo sớm trước khi chuyển tiền</p>
+          <h1>Thấy gì đó hơi lạ? Kiểm tra nhanh trong vài giây.</h1>
+          <p>Dán tin nhắn, đường link, mã QR, STK/SĐT hoặc <strong>ảnh chụp màn hình / biên lai</strong> (kéo thả hoặc Ctrl+V). ShieldMate chỉ ra dấu hiệu bất thường, việc nên làm ngay và không bao giờ tự chuyển tiền.</p>
         </section>
 
         <div className="workspace">
           <div className="left-column">
             <section className="card" aria-labelledby="input-title">
-              <h2 id="input-title">Bạn vừa nhận được gì?</h2>
+              <h2 id="input-title">1. Nhập hoặc dán thứ bạn vừa nhận</h2>
 
               <div className={`detect-banner ${liveDetected.active ? 'active' : ''}`}>
                 <div className="detect-title"><Sparkles size={15} /> <strong>{liveDetected.badge}</strong></div>
@@ -274,7 +306,7 @@ function App() {
                     value={content}
                     onPaste={handlePaste}
                     onChange={(event) => { reset(); setContent(event.target.value); }}
-                    placeholder="Dán tin nhắn nghi vấn, đường link, chuỗi QR, hoặc kéo thả / Ctrl+V ảnh chụp màn hình vào đây…"
+                    placeholder="Dán đoạn chat nghi vấn, đường link, chuỗi VietQR, STK/SĐT hoặc kéo thả / Ctrl+V ảnh chụp màn hình vào đây…"
                     rows={5}
                     maxLength={5000}
                     spellCheck="false"
@@ -285,7 +317,10 @@ function App() {
                       {images.map((im, idx) => (
                         <div key={`${idx}-${im.filename}`} className="attach-thumb">
                           <img src={im.preview} alt={`Ảnh #${idx + 1}`} />
-                          <span>Ảnh #{idx + 1}{im.qrPayload ? ' · QR' : ''}</span>
+                          <div className="attach-meta">
+                            <span>Ảnh #{idx + 1}{im.qrPayload ? ' · QR' : ''}</span>
+                            <small>{im.ocrText?.trim() ? `Đã đọc ${im.ocrText.trim().length} ký tự` : 'Chưa thấy chữ'}</small>
+                          </div>
                           <button
                             type="button"
                             aria-label={`Xóa ảnh ${idx + 1}`}
@@ -341,18 +376,52 @@ function App() {
                   </div>
                 </div>
 
+                {extractedPhotoText && (
+                  <details className="ocr-preview">
+                    <summary>Xem phần chữ vừa đọc từ ảnh trên máy bạn</summary>
+                    <pre>{extractedPhotoText}</pre>
+                  </details>
+                )}
+
+                {liveDetected.isQr && (
+                  <details className="qr-verify-toggle">
+                    <summary>Đối chiếu người nhận bạn dự định chuyển (tùy chọn — phát hiện QR dán đè)</summary>
+                    <fieldset className="recipient">
+                      <legend className="sr-only">Thông tin người nhận dự kiến</legend>
+                      <label>
+                        Số tài khoản dự kiến
+                        <input
+                          type="text"
+                          value={expected.account}
+                          onChange={(e) => { reset(); setExpected((prev) => ({ ...prev, account: e.target.value })); }}
+                          placeholder="Ví dụ: 0123456789"
+                        />
+                      </label>
+                      <label>
+                        Tên người nhận / quán
+                        <input
+                          type="text"
+                          value={expected.name}
+                          onChange={(e) => { reset(); setExpected((prev) => ({ ...prev, name: e.target.value })); }}
+                          placeholder="Ví dụ: NGUYEN VAN A"
+                        />
+                      </label>
+                    </fieldset>
+                  </details>
+                )}
+
                 <div className="input-footnote">
-                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu. Mẹo: nhấn <strong>Ctrl+V</strong> để dán ảnh chụp màn hình.</span>
+                  <span><LockKeyhole size={14} /> Nhớ che OTP, mật khẩu. Mẹo: nhấn <strong>Ctrl+V</strong> để dán nhanh ảnh chụp màn hình.</span>
                   <span>{content.length}/5000</span>
                 </div>
 
                 <div className="form-actions">
                   <button className="quiet-button" type="button" onClick={() => { reset(); clearAttachments(); setContent(''); }} disabled={!content && !images.length && !documents.length && !analysis && !busy}>
-                    <X size={16} /> Xóa
+                    <X size={16} /> Xóa hết
                   </button>
                   <button className="primary-button" type="submit" disabled={busy || reading}>
                     {busy ? <span className="spinner" /> : <ScanLine size={18} />}
-                    {busy ? 'Đang kiểm tra…' : 'Kiểm tra giúp mình'}
+                    {busy ? 'Đang kiểm tra…' : 'Kiểm tra ngay'}
                   </button>
                 </div>
               </form>
@@ -360,46 +429,73 @@ function App() {
               <p className="privacy-note">
                 <Shield size={15} />
                 <span>{apiEnabled
-                  ? 'Chữ trong ảnh được đọc ngay trên máy bạn; ảnh không được gửi đi. Chỉ phần chữ bạn dán hoặc đọc ra từ ảnh được gửi tới máy chủ của nhóm để kiểm tra bằng quy tắc, không lưu lại.'
-                  : 'Nội dung và ảnh được kiểm tra ngay trên trình duyệt, không gửi đi đâu và không lưu lại.'}</span>
+                  ? 'Ảnh được đọc chữ trực tiếp trên máy bạn và không gửi đi. Chỉ phần chữ cần kiểm tra được gửi tới máy chủ để phân tích, không lưu lại.'
+                  : 'Nội dung và ảnh được kiểm tra hoàn toàn trên trình duyệt của bạn, không gửi đi đâu và không lưu lại.'}</span>
               </p>
             </section>
 
-            <div className="demo-column">
-              <section aria-labelledby="live-title">
-                <h2 id="live-title">Demo 1-Click</h2>
-                {!apiEnabled && <p className="fine">Bản build này chưa bật API nên 4 demo gọi máy chủ tạm tắt.</p>}
-                <div className="demo-grid">
-                  {featured.map((item) => {
-                    const Icon = demoIcons[item.icon] ?? AlertTriangle;
-                    return (
-                      <button key={item.id} type="button" className="demo-card" disabled={!apiEnabled} aria-pressed={analysis?.demoId === item.id} onClick={() => runFeatured(item)}>
-                        <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
-                        <span><strong>{item.title}</strong><small>{item.caption}</small></span>
-                      </button>
-                    );
-                  })}
+            <section className="card demo-card-wrap" aria-labelledby="demo-switcher-title">
+              <div className="demo-header">
+                <h2 id="demo-switcher-title">Hoặc bấm thử tình huống mẫu</h2>
+                <div className="demo-tabs" role="tablist" aria-label="Loại tình huống mẫu">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={demoTab === 'live'}
+                    onClick={() => setDemoTab('live')}
+                  >
+                    Thử trực tiếp ({featured.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={demoTab === 'sim'}
+                    onClick={() => setDemoTab('sim')}
+                  >
+                    Tình huống minh họa ({demos.length})
+                  </button>
                 </div>
-              </section>
+              </div>
 
-              <section aria-labelledby="demo-title">
-                <h2 id="demo-title">Tình huống mô phỏng <span className="count">{demos.length}</span></h2>
-                <div className="demo-grid">
-                  {demos.map((demo) => {
-                    const Icon = demoIcons[demo.icon] ?? AlertTriangle;
-                    return (
-                      <button key={demo.id} type="button" className="demo-card" aria-pressed={analysis?.demoId === demo.id} onClick={() => runDemo(demo)}>
-                        <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
-                        <span><strong>{demo.title}</strong><small>{demo.caption}</small></span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
+              {demoTab === 'live' ? (
+                <>
+                  <p className="demo-desc">
+                    {apiEnabled
+                      ? 'Gửi dữ liệu mẫu thật qua toàn bộ pipeline kiểm tra của máy chủ (quy tắc, VietQR, OCR ảnh, chống bẫy AI).'
+                      : 'Bản build hiện tại chạy offline không có API nên 4 tình huống gọi máy chủ tạm khóa — bạn chuyển sang tab Tình huống minh họa hoặc dán trực tiếp nội dung vào ô trên nhé.'}
+                  </p>
+                  <div className="demo-grid">
+                    {featured.map((item) => {
+                      const Icon = demoIcons[item.icon] ?? AlertTriangle;
+                      return (
+                        <button key={item.id} type="button" className="demo-card" disabled={!apiEnabled} aria-pressed={analysis?.demoId === item.id} onClick={() => runFeatured(item)}>
+                          <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
+                          <span><strong>{item.title}</strong><small>{item.caption}</small></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="demo-desc">8 kịch bản lừa đảo phổ biến tại Việt Nam được tổng hợp sẵn để bạn xem nhanh cách ShieldMate giải thích và hướng dẫn ứng phó.</p>
+                  <div className="demo-grid">
+                    {demos.map((demo) => {
+                      const Icon = demoIcons[demo.icon] ?? AlertTriangle;
+                      return (
+                        <button key={demo.id} type="button" className="demo-card" aria-pressed={analysis?.demoId === demo.id} onClick={() => runDemo(demo)}>
+                          <span className="demo-icon"><Icon size={18} aria-hidden="true" /></span>
+                          <span><strong>{demo.title}</strong><small>{demo.caption}</small></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
           </div>
 
-          <section ref={resultRef} className="card result-card" aria-label="Kết quả">
+          <section ref={resultRef} className="card result-card" aria-label="Kết quả kiểm tra">
             {analysis ? (
               <ResultCard key={analysis.key} result={analysis.result} origin={analysis.origin} content={analysis.content} onClose={reset} />
             ) : busy ? (
@@ -410,9 +506,14 @@ function App() {
               </div>
             ) : (
               <div className="empty-state">
-                <ShieldCheck size={40} aria-hidden="true" />
-                <h2>Chưa có gì cần xem lại.</h2>
-                <p>Dán bất kỳ đoạn chat, STK/SĐT, đường link hay chùm ảnh nào — kể cả kịch bản lừa đảo mới tinh chưa từng gặp.</p>
+                <ShieldCheck size={42} aria-hidden="true" />
+                <h2>Kết quả sẽ hiện rõ ràng tại đây</h2>
+                <p>Mỗi lần kiểm tra sẽ trả lời ngay 3 câu hỏi quan trọng nhất:</p>
+                <ol className="empty-guide">
+                  <li><strong>Có nguy hiểm không &amp; cần làm gì ngay?</strong></li>
+                  <li><strong>Vì sao cảnh báo?</strong> (bôi đúng câu thao túng, lỗi biên lai, tên miền giả, sự thật pháp lý)</li>
+                  <li><strong>Bẫy tiếp theo là gì &amp; hỏi câu nào để vạch mặt?</strong></li>
+                </ol>
                 <p className="fine">ShieldMate không tự chuyển tiền hay nhắn tin thay bạn.</p>
               </div>
             )}
@@ -420,13 +521,13 @@ function App() {
         </div>
 
         <section id="about" className="card about" aria-labelledby="about-title">
-          <h2 id="about-title">Cách hoạt động</h2>
+          <h2 id="about-title">ShieldMate hoạt động như thế nào?</h2>
           <ol className="steps">
             {steps.map(([title, detail, status]) => (
               <li key={title}><strong>{title}</strong><p>{detail}</p><span className="tag">{status}</span></li>
             ))}
           </ol>
-          <p className="fine">Lưu ý: Kết quả mang tính hỗ trợ cảnh báo nhanh trước giao dịch. Không thấy dấu hiệu không đồng nghĩa an toàn 100% — luôn xác minh độc lập khi chuyển tiền lớn.</p>
+          <p className="fine">Lưu ý: Kết quả mang tính hỗ trợ cảnh báo nhanh trước giao dịch. Không thấy dấu hiệu không đồng nghĩa an toàn 100% — luôn xác minh độc lập qua kênh chính thức khi chuyển tiền lớn.</p>
         </section>
       </main>
 

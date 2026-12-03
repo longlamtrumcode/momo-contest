@@ -3,6 +3,7 @@ import test from 'node:test';
 import { onRequest as analyzeHandler } from '../functions/api/analyze.js';
 import { onRequest as copilotHandler } from '../functions/api/copilot.js';
 import { locate } from '../src/lib/layers.js';
+import { normalizeAnalysis } from '../src/lib/api.js';
 import { evaluateEntityConsistency, extractIocsAndOsintLinks, isBareLookupQuery, isNoiseOsintUrl } from '../server/osint.js';
 import { inspectCybersecurityThreats } from '../server/cybersec.js';
 import { checkOfflineThreatIntel } from '../server/threatIntel.js';
@@ -157,4 +158,26 @@ test('Receipt Forensics catches impossible timestamps & contradictory transfer s
   assert.ok(['high', 'critical'].includes(data.risk_level));
   assert.ok(data.timeline.length >= 2);
   assert.ok(data.timeline.some((s) => s.state === 'next'));
+});
+
+test('Frontend adapter preserves threat_memory_hit with normalized similarity percentage', () => {
+  const res = normalizeAnalysis({
+    risk_level: 'high',
+    risk_score: 78,
+    headline: 'Cảnh báo',
+    summary: 'Tóm tắt',
+    threat_memory_hit: {
+      id: 'TM-2026-02',
+      title: 'Giả danh cơ quan Thuế ép cài app eTax',
+      category: 'tax',
+      summary: 'Mẫu lừa đảo phổ biến.',
+      tactics: ['Giả danh', 'Mã độc'],
+      severity: 'critical',
+      similarity: 0.674,
+    },
+  });
+  assert.ok(res.threat_memory_hit);
+  assert.equal(res.threat_memory_hit.id, 'TM-2026-02');
+  assert.equal(res.threat_memory_hit.similarity, 67);
+  assert.deepEqual(res.threat_memory_hit.tactics, ['Giả danh', 'Mã độc']);
 });

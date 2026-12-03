@@ -99,6 +99,11 @@ export function normalizeAnalysis(payload) {
   const layers = isObject(data.layers) ? data.layers : {};
   const risk = isObject(layers.risk) ? layers.risk : {};
   const guard = isObject(data.guardrail) ? data.guardrail : null;
+  const memHit = isObject(data.threat_memory_hit) ? data.threat_memory_hit : null;
+  const memSimilarityRaw = memHit?.similarity;
+  const memSimilarity = typeof memSimilarityRaw === 'number' && Number.isFinite(memSimilarityRaw)
+    ? percent(memSimilarityRaw <= 1 ? Math.round(memSimilarityRaw * 100) : Math.round(memSimilarityRaw))
+    : percent(memSimilarityRaw);
 
   return {
     analyzed_text: analyzedText,
@@ -160,6 +165,17 @@ export function normalizeAnalysis(payload) {
       .map((item) => ({ encoded: text(item.encoded), decoded: text(item.decoded) }))
       .filter((item) => item.decoded),
     entity_warnings: strings(data.entity_warnings),
+    threat_memory_hit: memHit && text(memHit.title)
+      ? {
+          id: text(memHit.id),
+          title: text(memHit.title),
+          category: text(memHit.category),
+          summary: text(memHit.summary),
+          tactics: strings(memHit.tactics),
+          severity: text(memHit.severity),
+          similarity: memSimilarity,
+        }
+      : null,
     breakdown: parts ? { rules: percent(parts.rules), osint: percent(parts.osint), behavior: percent(parts.behavior) } : null,
     osint: { status: Object.hasOwn(osintStatuses, status) ? status : 'unverified', detail: text(osint.detail) },
     recommendations: strings(data.recommendations ?? data.actions),
