@@ -36,6 +36,7 @@ const ruleTactic = {
   'foreign-gift': 'lure', 'off-platform': 'isolation',
   'fake-deduction': 'fear', 'spam-gambling': 'lure',
   'vote-lure': 'impersonation',
+  'debt-threat': 'fear',
   injection: 'injection', evasion: 'other',
 };
 

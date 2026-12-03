@@ -183,6 +183,10 @@ const rules = [
     test: /(nho|giup).{0,30}(binh chon|vote|bau chon).{0,40}(cho (be|chau|con|em)|link|http)|(binh chon|vote) cho (be|chau|con) /,
   },
   {
+    id: 'debt-threat', points: 40, signal: 'Nhắc nợ kiểu dọa: “báo động nợ”, “không có quyền khiếu nại”, dọa liên hệ bạn bè người thân',
+    test: /bao dong no|khong co quyen khieu nai|(lien he|bao|goi cho) (ban be|nguoi than|danh ba).{0,40}(do|vi) (sai|no|vi pham|khong thanh toan)|(the|no|khoan vay).{0,80}qua han.{0,200}(lien he (ban be|nguoi than)|dang bao dong)/,
+  },
+  {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
     // Alone it is "medium": ordinary messages do not try to steer the analyser.
     id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
