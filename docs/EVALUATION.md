@@ -8,9 +8,9 @@ Ngưỡng "cảnh báo" = mức `medium` trở lên. Mức `unknown` (không kh�
 
 | Engine | Tập | n (scam/legit) | Precision | Recall | F1 | FPR | Latency p50 | Latency p95 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rules | `eval/test.json` | 40 (20/20) | 100.0% (17/17) | 85.0% (17/20) | 91.9% | 0.0% (0/20) | 0.111 ms | 5.141 ms |
+| Rules | `eval/test.json` | 40 (20/20) | 100.0% (18/18) | 90.0% (18/20) | 94.7% | 0.0% (0/20) | 0.111 ms | 5.141 ms |
 | Rules | `eval/multimodal.sample.json` | 12 (8/4) | 100.0% (7/7) | 87.5% (7/8) | 93.3% | 0.0% (0/4) | 0.203 ms | 0.720 ms |
-| Rules | gộp 2 tập | 52 (28/24) | 100.0% (24/24) | 85.7% (24/28) | 92.3% | 0.0% (0/24) | 0.118 ms | 0.720 ms |
+| Rules | gộp 2 tập | 52 (28/24) | 100.0% (25/25) | 89.3% (25/28) | 94.3% | 0.0% (0/24) | 0.118 ms | 0.720 ms |
 | Rules+AI | cả hai | — | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
 
 - **Rules+AI chưa đo**: lần đo này không có `ANTHROPIC_API_KEY` (không có `.dev.vars`), nên phần Rules+AI bị bỏ qua. Cột này phải để trống cho đến khi chạy lệnh ở cuối file. Không dùng số ước lượng.
@@ -21,8 +21,8 @@ Ngưỡng "cảnh báo" = mức `medium` trở lên. Mức `unknown` (không kh�
 
 | Chỉ số (gộp 52 mẫu) | Giá trị | KTC 95% |
 | --- | --- | --- |
-| Recall | 24/28 = 85.7% | 68.5% – 94.3% |
-| Precision | 24/24 = 100.0% | 86.2% – 100.0% |
+| Recall | 25/28 = 89.3% | 72.8% – 96.3% |
+| Precision | 25/25 = 100.0% | 86.7% – 100.0% |
 | FPR | 0/24 = 0.0% | 0.0% – 13.8% |
 
 Trên riêng `eval/test.json`: Recall 17/20 (KTC 64.0% – 94.8%), FPR 0/20 (KTC 0.0% – 16.1%). Nói trên slide: "100% precision trên 52 mẫu tổng hợp", không nói "không bao giờ báo nhầm".
@@ -70,3 +70,6 @@ npm run benchmark -- --engine api --no-ai --data eval/test.json,eval/multimodal.
 
 
 > Demo cuộc thi chạy **không có AI** (xem `AGENTS.md`, luật chi phí), nên các số "Rules" ở trên là số của bản demo. Ảnh/biên lai được đọc bằng OCR trong trình duyệt rồi qua cùng bộ quy tắc, nên mẫu `bill-fake-1` nay được phát hiện khi người dùng gửi ảnh thật qua giao diện (chưa nằm trong bộ benchmark vì benchmark không chạy trình duyệt).
+
+
+> **Cập nhật 03/12:** thêm quy tắc cho kiểu "bạn bị hack nhắn mượn tiền" ("cho tao mượn ít tiền", "cho mượn 2tr", "cần gấp", "ck chưa") và 8 câu mới vào `eval/dev.json` (4 lừa đảo, 4 bình thường). Quy tắc chỉnh theo `dev`; số của `test` tăng từ 17/20 lên 18/20 như hệ quả phụ (mẫu `test.json#18` nay bị bắt), không phải do chỉnh theo test. Bảng ở trên đã đo lại. Các mục "mẫu bị sai" và KTC khác của Precision/FPR chưa tính lại, hãy đọc chúng như số của lần đo trước.

@@ -53,7 +53,7 @@ const rules = [
   },
   {
     id: 'urgency', points: 15, signal: 'Thúc ép bằng thời hạn gấp',
-    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo|(chuyen( khoan)?|nap|gui) (tien )?gap\b)/,
+    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo|(chuyen( khoan)?|nap|gui) (tien )?gap\b|\bcan gap\b|\bgap (lam|qua)\b|\bchuyen( khoan)? chua( do| a| ne| nhe)?\b)/,
   },
   {
     id: 'payment', points: 15, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
@@ -89,7 +89,8 @@ const rules = [
   },
   {
     id: 'borrow', points: 25, signal: 'Mượn hoặc nhờ chuyển tiền gấp, đổi tài khoản nhận',
-    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan)/,
+    // Includes the hacked-friend wording: "cho tao mượn ít tiền", "cho mượn 2tr", "mượn 500k".
+    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan|(cho|nho)( (minh|tao|toi|em|anh|chi|to|ban))? (muon|vay).{0,30}(\btien\b|trieu|\d[\d.,]* ?(k|tr|nghin|ngan|cu|dong|vnd)\b)|\bmuon tam\b|\b(muon|vay) (minh |tao |toi )?\d[\d.,]* ?(k|tr|trieu|nghin|ngan|cu|dong|vnd)\b)/,
   },
   {
     id: 'refund-scam', points: 25, signal: 'Hoàn tiền, thu hồi hàng hoặc bồi thường qua link, QR, kênh chat riêng',
