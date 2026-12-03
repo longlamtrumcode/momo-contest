@@ -160,7 +160,7 @@ const rules = [
   },
   {
     id: 'wrong-number', points: 20, signal: 'Tin “nhắn nhầm số” từ người lạ để bắt chuyện',
-    test: /(nhan|gui) nham (so|nguoi)|\bnham so\b.{0,40}(xin loi|lam quen|ket ban)|xin loi.{0,25}nham so/,
+    test: /(nhan|gui) nham (so|nguoi)|\bnham so\b.{0,40}(xin loi|lam quen|ket ban)|xin loi.{0,25}nham so|ban khong phai [a-z]+ lam (o|ben|tai)|nhan duoc tin nhan nay.{0,30}phan hoi|phan hoi (som )?lai cho (anh|em|minh)/,
   },
   {
     id: 'foreign-gift', points: 25, signal: 'Hứa tặng quà hoặc tiền từ nước ngoài',
@@ -169,6 +169,14 @@ const rules = [
   {
     id: 'off-platform', points: 15, signal: 'Kéo sang Zalo/Telegram/Viber để nói chuyện riêng',
     test: /(ket ban|nhan|lien he|chat|add|them).{0,20}(zalo|telegram|viber|whatsapp|signal)/,
+  },
+  {
+    id: 'fake-deduction', points: 45, signal: 'Báo “sẽ bị trừ tiền phí dịch vụ” rồi bảo bấm link để hủy (mạo danh ngân hàng)',
+    test: /(phi|dich vu|goi).{0,80}(se bi tru|bi tru (tien|trong)|tu dong tru|se tru).{0,150}(nhan vao|bam vao|truy cap|dang nhap|link|http|de huy|huy dich vu)|neu khong phai (ban|quy khach).{0,60}(nhan|bam|truy cap|click)/,
+  },
+  {
+    id: 'spam-gambling', points: 40, signal: 'Tin rác cờ bạc / “kiếm tiền” kèm Zalo hoặc web lạ, hứa nhận ngay tiền thưởng',
+    test: /(casin[o0]|nha cai|tai xiu|no hu|xoc dia|co bac|ban ca doi thuong|game (doi thuong|danh bai))|((choi game|giai tri).{0,40}kiem tien.{0,140}(zalo|nhan ngay|\.com|web))|((add|kb|ket ban|nhan) zalo.{0,50}(gai xinh|nhan ngay \d+ ?k|qua khai truong))/,
   },
   {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
@@ -247,6 +255,7 @@ export function analyzeLocally(content, options = {}) {
   // Official links are blanked for the text rules; link inspection still sees every link.
   const prose = text.replace(URL_PATTERN, (url) => (isOfficial(hostOf(url)) ? ' ' : url));
   const segments = prose.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
+  const flat = prose.replace(/\s*\n\s*/g, ' ');
   const hits = [];
 
   for (const rule of rules) {
@@ -258,7 +267,8 @@ export function analyzeLocally(content, options = {}) {
     const any = (t) => foldBoth(t).some(matches);
     const segment = segments.find(any);
     if (segment) hits.push({ ...rule, quote: clip(segment) });
-    else if (any(prose)) hits.push({ ...rule, quote: clip(text) });
+    // Photos wrap one sentence over several lines, so the whole-text pass also reads the text with lines joined.
+    else if (any(prose) || any(flat)) hits.push({ ...rule, quote: clip(text) });
   }
 
   const seen = new Set();

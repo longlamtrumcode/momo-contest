@@ -34,6 +34,7 @@ const ruleTactic = {
   'stranger-intro': 'impersonation', 'insurance-refund': 'pretext',
   sextortion: 'fear', 'personal-info': 'credential', 'foreign-persona': 'impersonation', 'wrong-number': 'impersonation',
   'foreign-gift': 'lure', 'off-platform': 'isolation',
+  'fake-deduction': 'fear', 'spam-gambling': 'lure',
   injection: 'injection', evasion: 'other',
 };
 

@@ -114,3 +114,11 @@ test('OCR cleaning drops icon noise but keeps links and short chat words', async
   const text = 'Eifcxr.#l\n®@G ® ¡ni ca\nok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2';
   assert.equal(cleanOcrText(text), 'ok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2');
 });
+
+test('OCR merge keeps lines found by only one reading and skips near-duplicates', async () => {
+  const { mergeLines } = await import('../src/lib/ocr.js');
+  const main = 'Tai khoan cua ban da mo dich vu\n2 gio. Neu khong phai ban mo';
+  const extra = 'Tai khoan cua ban da mo dich vu\nhttps://techcombank.vn-pl.top de huy\nNeu khong phai ban mo dich';
+  assert.equal(mergeLines(main, extra), `${main}\nhttps://techcombank.vn-pl.top de huy`);
+  assert.equal(mergeLines('', 'abc def'), 'abc def');
+});
