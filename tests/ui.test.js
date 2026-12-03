@@ -101,3 +101,10 @@ test('OCR cleaning drops noise lines and keeps real text', async () => {
   assert.equal(cleanOcrText(null), '');
   assert.equal(joinOcr(['', 'abc', { text: 'xyz' }]), '[Chữ đọc từ ảnh #2]\nabc\n\n[Chữ đọc từ ảnh #3]\nxyz');
 });
+
+test('OCR cleaning keeps brand spellings such as MoMo and VietQR', async () => {
+  const { cleanOcrText } = await import('../src/lib/ocr.js');
+  const text = 'Tài khoản MoMo của anh bị khóa\nQuét VietQR hoặc ZaloPay\nXác thực eKYC trên iPhone\nVNeID và MBBank';
+  assert.equal(cleanOcrText(text), text);
+  assert.equal(cleanOcrText("Dữ Tiểũ cũo thi KRõng'BRsf Bien\nSố 0123"), 'Số 0123');
+});

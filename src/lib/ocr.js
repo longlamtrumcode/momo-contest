@@ -2,11 +2,12 @@
 // No server, no paid API: the worker, the engine and the Vietnamese language data are
 // served from /ocr (see public/ocr). The photo never leaves the browser.
 export const OCR_MAX_CHARS = 3000;
-const MIN_CONFIDENCE = 35;
+const MIN_CONFIDENCE = 25;
 
 // A word like "KRõng'BRsf" or "tiệF" is a misread: real Vietnamese words have no capital after a small letter.
-// A line containing one is dropped, so noise is never shown as a quote or matched by a rule.
-const isGarbled = (word) => /\p{Ll}\p{Lu}|\p{L}['’`]\p{L}/u.test(word);
+// Brand and tech spellings are exempt: MoMo, ZaloPay, VietQR, iPhone, eKYC, VNeID.
+const BRAND = /^(?:\p{Lu}\p{Ll}+){2,}\p{Lu}{0,4}$|^(?:\p{Lu}\p{Ll}+)+\p{Lu}{2,4}$|^\p{Ll}\p{Lu}+\p{Ll}*$|^\p{Lu}{2,}\p{Ll}+\p{Lu}{1,3}$/u;
+const isGarbled = (word) => /\p{L}['’`]\p{L}/u.test(word) || (/\p{Ll}\p{Lu}/u.test(word) && !BRAND.test(word.replace(/[^\p{L}]/gu, '')));
 
 // Pure helper (unit-tested): turns raw OCR output into clean lines.
 export function cleanOcrText(raw) {
@@ -50,10 +51,74 @@ function getWorker() {
   return workerPromise;
 }
 
-// Returns { text, confidence }. `text` is '' when nothing readable was found.
-export async function recognizeImage(source) {
+const OCR_MAX_SIDE = 2400;
+
+// Draws the photo for the OCR engine. Dark-mode chats and coloured bubbles are the usual failure,
+// so the darkest colour channel is used as grey (white text on a blue bubble stays high-contrast),
+// dark pictures are inverted and the contrast is stretched. Measured on light and dark chat screenshots.
+export function drawForOcr(bitmap, { enhance = true } = {}) {
+  const scale = Math.min(1, OCR_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = Object.assign(document.createElement('canvas'), {
+    width: Math.max(1, Math.round(bitmap.width * scale)),
+    height: Math.max(1, Math.round(bitmap.height * scale)),
+  });
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (!enhance) return canvas;
+
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  const px = image.data;
+  const hist = new Array(256).fill(0);
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const grey = Math.min(px[i], px[i + 1], px[i + 2]);
+    px[i] = grey;
+    hist[grey] += 1;
+    sum += grey;
+  }
+  const total = px.length / 4;
+  const invert = sum / total < 110;
+  const edge = (from, step) => {
+    let seen = 0;
+    for (let v = from; v >= 0 && v <= 255; v += step) {
+      seen += hist[v];
+      if (seen > total * 0.01) return v;
+    }
+    return from;
+  };
+  const low = edge(0, 1);
+  const high = edge(255, -1);
+  const span = high - low;
+  for (let i = 0; i < px.length; i += 4) {
+    let grey = span > 20 ? Math.max(0, Math.min(255, ((px[i] - low) * 255) / span)) : px[i];
+    if (invert) grey = 255 - grey;
+    px[i] = px[i + 1] = px[i + 2] = grey;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+async function recognize(worker, bitmap, enhance) {
+  const { data } = await worker.recognize(drawForOcr(bitmap, { enhance }));
+  return { text: cleanOcrText(data.text), confidence: data.confidence };
+}
+
+// Returns { text, confidence }. `text` is '' when nothing readable was found. Throws when the engine
+// cannot start (callers show that as an error, not as "no text").
+export async function recognizeImage(blob) {
   const worker = await getWorker();
-  const { data } = await worker.recognize(source);
-  const text = cleanOcrText(data.text);
-  return { text: data.confidence >= MIN_CONFIDENCE ? text : '', confidence: Math.round(data.confidence) };
+  const bitmap = await createImageBitmap(blob);
+  try {
+    let best = await recognize(worker, bitmap, true);
+    // A flat or unusual picture can be damaged by the enhancement: try the untouched one too.
+    if (best.text.replace(/\s/g, '').length < 25) {
+      const plain = await recognize(worker, bitmap, false);
+      if (plain.text.length > best.text.length) best = plain;
+    }
+    return { text: best.confidence >= MIN_CONFIDENCE ? best.text : '', confidence: Math.round(best.confidence) };
+  } finally {
+    bitmap.close();
+  }
 }
