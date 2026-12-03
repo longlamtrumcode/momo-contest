@@ -118,11 +118,11 @@ function App() {
   const show = (result, origin, source, demoId) => setAnalysis({ result, origin, content: source, demoId, key: Date.now() });
 
   // OCR runs in the browser; a failure only means "no text from this photo", never a verdict.
-  const readText = async (source) => {
+  const readText = async (blob) => {
     try {
-      return (await recognizeImage(source)).text;
+      return { ocrText: (await recognizeImage(blob)).text, ocrFailed: false };
     } catch {
-      return '';
+      return { ocrText: '', ocrFailed: true };
     }
   };
 
@@ -136,7 +136,7 @@ function App() {
       const prepared = [];
       for (const file of files.slice(0, slots)) {
         const item = await prepareImage(file);
-        prepared.push({ ...item, filename: file.name || `anh-${Date.now()}.jpg`, ocrText: await readText(item.preview) });
+        prepared.push({ ...item, filename: file.name || `anh-${Date.now()}.jpg`, ...(await readText(file)) });
       }
       if (prepared.length) setImages((prev) => [...prev, ...prepared].slice(0, MAX_IMAGES));
     } catch (failure) {
@@ -251,8 +251,9 @@ function App() {
       if (!item.imageUrl) return buildRequest(item);
       const response = await fetch(item.imageUrl).catch(() => null);
       if (!response?.ok) throw new Error('Không tải được ảnh mẫu. Chưa có kết luận nào.');
-      const photo = await prepareImage(await response.blob());
-      const shown = { ...photo, filename: 'mau-bien-lai.png', ocrText: await readText(photo.preview) };
+      const blob = await response.blob();
+      const photo = await prepareImage(blob);
+      const shown = { ...photo, filename: 'mau-bien-lai.png', ...(await readText(blob)) };
       setImages([shown]);
       return buildRequest({ ...item, content: withPhotoText(item.content, [shown]), qrPayload: photo.qrPayload });
     }, item.content, item.id);
@@ -319,7 +320,7 @@ function App() {
                           <img src={im.preview} alt={`Ảnh #${idx + 1}`} />
                           <div className="attach-meta">
                             <span>Ảnh #{idx + 1}{im.qrPayload ? ' · QR' : ''}</span>
-                            <small>{im.ocrText?.trim() ? `Đã đọc ${im.ocrText.trim().length} ký tự` : 'Chưa thấy chữ'}</small>
+                            <small>{im.ocrFailed ? 'Không chạy được bộ đọc chữ, hãy thử lại' : im.ocrText?.trim() ? `Đã đọc ${im.ocrText.trim().length} ký tự` : 'Chưa thấy chữ'}</small>
                           </div>
                           <button
                             type="button"

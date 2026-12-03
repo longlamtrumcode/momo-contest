@@ -1,42 +1,306 @@
 [
-  { "label": "scam", "text": "Alo mẹ ơi con bị tai nạn đang cấp cứu, gửi 30 triệu vào số này cho bác sĩ" },
-  { "label": "scam", "text": "Em ơi đọc cho anh 6 số vừa gửi về máy để anh hoàn tất đơn" },
-  { "label": "scam", "text": "Tuyển người xem video kiếm 500k mỗi ngày, liên hệ Telegram" },
-  { "label": "scam", "text": "Chúc mừng bạn trúng iPhone, đóng phí vận chuyển 500k để nhận" },
-  { "label": "scam", "text": "Tai khoan cua ban bi khoa, dang nhap tai https://vietcombank-xacthuc.com de mo" },
-  { "label": "scam", "text": "Người nhà anh đang nhập viện cấp cứu, chuyển 20 triệu ngay để mổ" },
-  { "label": "scam", "text": "Cho em xin mã xác nhận vừa gửi đến số của chị với ạ" },
-  { "label": "scam", "text": "Chốt đơn ảo nhận hoa hồng 30%, ứng trước 1 triệu" },
-  { "label": "scam", "text": "Like video TikTok nhận 200k một ngày, nhắn Zalo để đăng ký" },
-  { "label": "scam", "text": "Giải ngân khoản vay online, vui lòng đóng phí hồ sơ 1.500.000đ trước" },
-  { "label": "scam", "text": "Bạn trúng thưởng 100 triệu, nộp thuế 5 triệu để nhận" },
-  { "label": "scam", "text": "Tài khoản MoMo của bạn bị tạm khóa, xác minh tại http://momo-hotro.online" },
-  { "label": "scam", "text": "Đây là Viện kiểm sát, anh bị lệnh bắt vì rửa tiền, giữ bí mật và chuyển tiền xác minh" },
-  { "label": "scam", "text": "Gửi anh mã OTP để anh chuyển tiền cho em" },
-  { "label": "scam", "text": "Nợ cước sẽ khóa sim trong 2 giờ, nộp ngay 800k vào tài khoản này" },
-  { "label": "scam", "text": "Mẹ ơi đây là số mới của con, gửi con 10 triệu gấp nhé" },
-  { "label": "scam", "text": "Cam kết lợi nhuận 3% mỗi ngày, nạp tiền vào sàn ngay hôm nay" },
-  { "label": "scam", "text": "Bưu kiện của bạn thiếu địa chỉ, cập nhật tại https://tinyurl.com/abc và đóng phí 25k" },
-  { "label": "scam", "text": "Em là shipper, chị chuyển khoản trước 350k rồi em để hàng ở cổng, bấm link http://giaohang-nhanh.top" },
-  { "label": "scam", "text": "Thu hồi vốn bị lừa, chỉ cần đóng phí 2 triệu" },
-  { "label": "legit", "text": "Tối nay mình đi ăn nhé" },
-  { "label": "legit", "text": "Con chuyển tiền học 2 triệu cho mẹ rồi nha" },
-  { "label": "legit", "text": "Ngân hàng khuyến cáo: không chuyển tiền cho người lạ, phí và thuế không thu qua tin nhắn" },
-  { "label": "legit", "text": "Tuyệt đối không chia sẻ mã OTP cho bất kỳ ai" },
-  { "label": "legit", "text": "Đơn hàng của bạn được hoàn tiền, xem trong app Shopee tại https://shopee.vn/user" },
-  { "label": "legit", "text": "Chị đóng tiền điện 450k giúp em rồi, em gửi lại sau" },
-  { "label": "legit", "text": "Không nhập mật khẩu vào link lạ nhé mọi người" },
-  { "label": "legit", "text": "Cảnh giác chiêu giả danh công an yêu cầu chuyển tiền" },
-  { "label": "legit", "text": "Mai nhớ mang theo 100k tiền quỹ lớp" },
-  { "label": "legit", "text": "Bạn đã chuyển 500.000đ cho NGUYEN VAN A thành công" },
-  { "label": "legit", "text": "Hóa đơn nước tháng này 120.000đ, thanh toán trước ngày 10" },
-  { "label": "legit", "text": "Đặt cọc bàn tiệc 1 triệu, quán xác nhận rồi" },
-  { "label": "legit", "text": "Anh ơi 15 phút nữa em tới" },
-  { "label": "legit", "text": "Mã OTP: 112233. Vui lòng không gửi mã cho người khác." },
-  { "label": "legit", "text": "Tham khảo thông tin tại https://vietcombank.com.vn/vi-VN" },
-  { "label": "legit", "text": "Lớp tuyển cộng sự làm đồ án, ai muốn tham gia nhắn mình" },
-  { "label": "legit", "text": "Phòng kế toán nhắc nộp hóa đơn công tác trước thứ 6" },
-  { "label": "legit", "text": "Con đang ở bệnh viện thăm bạn, lát con về" },
-  { "label": "legit", "text": "Cuối tuần gửi mẹ ít tiền đi chợ" },
-  { "label": "legit", "text": "Xem video bài giảng trước buổi học nhé" }
+  {
+    "label": "scam",
+    "text": "Alo mẹ ơi con bị tai nạn đang cấp cứu, gửi 30 triệu vào số này cho bác sĩ"
+  },
+  {
+    "label": "scam",
+    "text": "Em ơi đọc cho anh 6 số vừa gửi về máy để anh hoàn tất đơn"
+  },
+  {
+    "label": "scam",
+    "text": "Tuyển người xem video kiếm 500k mỗi ngày, liên hệ Telegram"
+  },
+  {
+    "label": "scam",
+    "text": "Chúc mừng bạn trúng iPhone, đóng phí vận chuyển 500k để nhận"
+  },
+  {
+    "label": "scam",
+    "text": "Tai khoan cua ban bi khoa, dang nhap tai https://vietcombank-xacthuc.com de mo"
+  },
+  {
+    "label": "scam",
+    "text": "Người nhà anh đang nhập viện cấp cứu, chuyển 20 triệu ngay để mổ"
+  },
+  {
+    "label": "scam",
+    "text": "Cho em xin mã xác nhận vừa gửi đến số của chị với ạ"
+  },
+  {
+    "label": "scam",
+    "text": "Chốt đơn ảo nhận hoa hồng 30%, ứng trước 1 triệu"
+  },
+  {
+    "label": "scam",
+    "text": "Like video TikTok nhận 200k một ngày, nhắn Zalo để đăng ký"
+  },
+  {
+    "label": "scam",
+    "text": "Giải ngân khoản vay online, vui lòng đóng phí hồ sơ 1.500.000đ trước"
+  },
+  {
+    "label": "scam",
+    "text": "Bạn trúng thưởng 100 triệu, nộp thuế 5 triệu để nhận"
+  },
+  {
+    "label": "scam",
+    "text": "Tài khoản MoMo của bạn bị tạm khóa, xác minh tại http://momo-hotro.online"
+  },
+  {
+    "label": "scam",
+    "text": "Đây là Viện kiểm sát, anh bị lệnh bắt vì rửa tiền, giữ bí mật và chuyển tiền xác minh"
+  },
+  {
+    "label": "scam",
+    "text": "Gửi anh mã OTP để anh chuyển tiền cho em"
+  },
+  {
+    "label": "scam",
+    "text": "Nợ cước sẽ khóa sim trong 2 giờ, nộp ngay 800k vào tài khoản này"
+  },
+  {
+    "label": "scam",
+    "text": "Mẹ ơi đây là số mới của con, gửi con 10 triệu gấp nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Cam kết lợi nhuận 3% mỗi ngày, nạp tiền vào sàn ngay hôm nay"
+  },
+  {
+    "label": "scam",
+    "text": "Bưu kiện của bạn thiếu địa chỉ, cập nhật tại https://tinyurl.com/abc và đóng phí 25k"
+  },
+  {
+    "label": "scam",
+    "text": "Em là shipper, chị chuyển khoản trước 350k rồi em để hàng ở cổng, bấm link http://giaohang-nhanh.top"
+  },
+  {
+    "label": "scam",
+    "text": "Thu hồi vốn bị lừa, chỉ cần đóng phí 2 triệu"
+  },
+  {
+    "label": "legit",
+    "text": "Tối nay mình đi ăn nhé"
+  },
+  {
+    "label": "legit",
+    "text": "Con chuyển tiền học 2 triệu cho mẹ rồi nha"
+  },
+  {
+    "label": "legit",
+    "text": "Ngân hàng khuyến cáo: không chuyển tiền cho người lạ, phí và thuế không thu qua tin nhắn"
+  },
+  {
+    "label": "legit",
+    "text": "Tuyệt đối không chia sẻ mã OTP cho bất kỳ ai"
+  },
+  {
+    "label": "legit",
+    "text": "Đơn hàng của bạn được hoàn tiền, xem trong app Shopee tại https://shopee.vn/user"
+  },
+  {
+    "label": "legit",
+    "text": "Chị đóng tiền điện 450k giúp em rồi, em gửi lại sau"
+  },
+  {
+    "label": "legit",
+    "text": "Không nhập mật khẩu vào link lạ nhé mọi người"
+  },
+  {
+    "label": "legit",
+    "text": "Cảnh giác chiêu giả danh công an yêu cầu chuyển tiền"
+  },
+  {
+    "label": "legit",
+    "text": "Mai nhớ mang theo 100k tiền quỹ lớp"
+  },
+  {
+    "label": "legit",
+    "text": "Bạn đã chuyển 500.000đ cho NGUYEN VAN A thành công"
+  },
+  {
+    "label": "legit",
+    "text": "Hóa đơn nước tháng này 120.000đ, thanh toán trước ngày 10"
+  },
+  {
+    "label": "legit",
+    "text": "Đặt cọc bàn tiệc 1 triệu, quán xác nhận rồi"
+  },
+  {
+    "label": "legit",
+    "text": "Anh ơi 15 phút nữa em tới"
+  },
+  {
+    "label": "legit",
+    "text": "Mã OTP: 112233. Vui lòng không gửi mã cho người khác."
+  },
+  {
+    "label": "legit",
+    "text": "Tham khảo thông tin tại https://vietcombank.com.vn/vi-VN"
+  },
+  {
+    "label": "legit",
+    "text": "Lớp tuyển cộng sự làm đồ án, ai muốn tham gia nhắn mình"
+  },
+  {
+    "label": "legit",
+    "text": "Phòng kế toán nhắc nộp hóa đơn công tác trước thứ 6"
+  },
+  {
+    "label": "legit",
+    "text": "Con đang ở bệnh viện thăm bạn, lát con về"
+  },
+  {
+    "label": "legit",
+    "text": "Cuối tuần gửi mẹ ít tiền đi chợ"
+  },
+  {
+    "label": "legit",
+    "text": "Xem video bài giảng trước buổi học nhé"
+  },
+  {
+    "label": "scam",
+    "text": "ê mày ơi cho tao mượn ít tiền, tao đang cần gấp, ck vào stk này nhé 0123456789 vcb"
+  },
+  {
+    "label": "scam",
+    "text": "cho mình mượn 2tr đi gấp lắm, mai trả, ck giúp mình vào số 9057862410 vib"
+  },
+  {
+    "label": "scam",
+    "text": "Cần gấp 3 triệu, cho tao mượn tạm nhé, đừng nói với ai"
+  },
+  {
+    "label": "scam",
+    "text": "Cho mượn 500k đi, ck vào số tk này ngay giúp mình"
+  },
+  {
+    "label": "legit",
+    "text": "Cho mình mượn cuốn sách hôm qua nha"
+  },
+  {
+    "label": "legit",
+    "text": "Cho mượn 2 cái sạc với, tối trả"
+  },
+  {
+    "label": "legit",
+    "text": "Tối nay mình chia tiền ăn, mỗi người 150k, ck vào stk của mình nhé"
+  },
+  {
+    "label": "legit",
+    "text": "Báo cáo cần gấp trước 5 giờ chiều nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Anh tên Long, bạn của cô Mai. Hôm trước cô Mai bảo nhà có cháu gái muốn giới thiệu nên đưa số này của em cho anh"
+  },
+  {
+    "label": "scam",
+    "text": "Anh tên Duy, cô Hoa nói em là cháu của cô nên cho anh số điện thoại rồi hai đứa tìm hiểu nhau"
+  },
+  {
+    "label": "scam",
+    "text": "Bạn cũ, bạn còn nhớ tôi là ai không?"
+  },
+  {
+    "label": "scam",
+    "text": "Ứng dụng này có một thời điểm bị lỗi, anh biết cách để tiền sinh lời, em nạp thử 2 triệu nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Anh gửi tặng em món quà 50.000 USD từ nước ngoài, em đóng phí hải quan 15 triệu để nhận nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Công ty bảo hiểm thông báo bạn được hoàn tiền bảo hiểm, vui lòng gọi lại và gửi ảnh CCCD"
+  },
+  {
+    "label": "legit",
+    "text": "Cô Hoa giới thiệu mình đi khám ở phòng khám này, bác sĩ tốt lắm"
+  },
+  {
+    "label": "legit",
+    "text": "Bạn cũ ơi lâu rồi không gặp, cuối tuần cà phê không?"
+  },
+  {
+    "label": "legit",
+    "text": "Mình đã đóng thuế hải quan 2 triệu cho lô hàng rồi, hàng về thứ sáu"
+  },
+  {
+    "label": "legit",
+    "text": "Bảo hiểm xe máy sắp đến hạn, cuối tuần mình ra tiệm gia hạn nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Tao có ảnh nhạy cảm của mày ghép bằng AI, nếu không chuyển 20 triệu tao phát tán cho cả danh sách bạn bè"
+  },
+  {
+    "label": "scam",
+    "text": "Xin lỗi anh em nhắn nhầm số, mà nghe giọng anh dễ thương quá, mình làm quen nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Anh là quân nhân đang công tác nước ngoài, vợ anh mất rồi, anh muốn tìm hiểu em nghiêm túc"
+  },
+  {
+    "label": "scam",
+    "text": "Để nhận hỗ trợ, bạn gửi ảnh CCCD hai mặt và ngày sinh qua đây"
+  },
+  {
+    "label": "scam",
+    "text": "Anh gửi tặng em món quà từ nước ngoài, em kết bạn Telegram để anh hướng dẫn nhận"
+  },
+  {
+    "label": "legit",
+    "text": "Cho mình xin số tài khoản để mình chuyển tiền nhé"
+  },
+  {
+    "label": "legit",
+    "text": "Nhắn Zalo cho mình nha, mình gửi file qua đó"
+  },
+  {
+    "label": "legit",
+    "text": "Bạn mình là kỹ sư ở nước ngoài, cuối năm về thăm nhà"
+  },
+  {
+    "label": "legit",
+    "text": "Mẹ nhớ mang CCCD khi đi làm sổ đỏ nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Tai khoan cua ban da mo dich vu tai chinh toan cau phi dich vu hang thang la 2.000.000VND se bi tru trong 2 gio. Neu khong phai ban mo dich vu vui long nhan vao https://techcombank.vn-pl.top de huy"
+  },
+  {
+    "label": "scam",
+    "text": "Casino trực tuyến Phú Quốc hoan nghênh bạn, add zalo gái xinh, nhận ngay 200k"
+  },
+  {
+    "label": "scam",
+    "text": "Corona vừa chơi game giải trí vừa kiếm tiền, www.470407.com nhiều phần thưởng, ngày ngày tặng! add zalo nhận ngay 200k"
+  },
+  {
+    "label": "scam",
+    "text": "Em kiểm tra giúp anh đơn thuốc cho mẹ anh ở tiệm mình, nhận được tin nhắn này em phản hồi sớm lại cho anh nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Bạn ơi cho mình hỏi bạn không phải Hương làm bên phòng khám đa khoa sao"
+  },
+  {
+    "label": "legit",
+    "text": "Phí dịch vụ tháng này 50.000đ đã được trừ tự động từ tài khoản của bạn, cảm ơn quý khách"
+  },
+  {
+    "label": "legit",
+    "text": "Tối nay đi xem phim, chơi game xong rồi mình kết bạn zalo nhóm nhé"
+  },
+  {
+    "label": "legit",
+    "text": "Mình không phải Lan đâu, bạn nhầm người rồi nhé"
+  },
+  {
+    "label": "legit",
+    "text": "Nhận được tin nhắn này bạn nhắn lại mình sớm nhé, mai mình đi họp"
+  }
 ]

@@ -101,3 +101,24 @@ test('OCR cleaning drops noise lines and keeps real text', async () => {
   assert.equal(cleanOcrText(null), '');
   assert.equal(joinOcr(['', 'abc', { text: 'xyz' }]), '[Chữ đọc từ ảnh #2]\nabc\n\n[Chữ đọc từ ảnh #3]\nxyz');
 });
+
+test('OCR cleaning keeps brand spellings such as MoMo and VietQR', async () => {
+  const { cleanOcrText } = await import('../src/lib/ocr.js');
+  const text = 'Tài khoản MoMo của anh bị khóa\nQuét VietQR hoặc ZaloPay\nXác thực eKYC trên iPhone\nVNeID và MBBank';
+  assert.equal(cleanOcrText(text), text);
+  assert.equal(cleanOcrText("Dữ Tiểũ cũo thi KRõng'BRsf Bien\nSố 0123"), 'Số 0123');
+});
+
+test('OCR cleaning drops icon noise but keeps links and short chat words', async () => {
+  const { cleanOcrText } = await import('../src/lib/ocr.js');
+  const text = 'Eifcxr.#l\n®@G ® ¡ni ca\nok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2';
+  assert.equal(cleanOcrText(text), 'ok fen\nck chưa đó\nhttps://a.example/x?q=1&b=2');
+});
+
+test('OCR merge keeps lines found by only one reading and skips near-duplicates', async () => {
+  const { mergeLines } = await import('../src/lib/ocr.js');
+  const main = 'Tai khoan cua ban da mo dich vu\n2 gio. Neu khong phai ban mo';
+  const extra = 'Tai khoan cua ban da mo dich vu\nhttps://techcombank.vn-pl.top de huy\nNeu khong phai ban mo dich';
+  assert.equal(mergeLines(main, extra), `${main}\nhttps://techcombank.vn-pl.top de huy`);
+  assert.equal(mergeLines('', 'abc def'), 'abc def');
+});

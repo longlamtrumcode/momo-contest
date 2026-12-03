@@ -31,6 +31,10 @@ const ruleTactic = {
   'fake-proof': 'fake_proof', emergency: 'fear', 'new-number': 'impersonation', 'advance-fee': 'payment',
   'lock-threat': 'fear', 'booking-accountant': 'pretext', 'offplatform-cod': 'pretext',
   'romance-crypto': 'lure', 'deepfake-call': 'impersonation', 'vneid-etax-2026': 'malware',
+  'stranger-intro': 'impersonation', 'insurance-refund': 'pretext',
+  sextortion: 'fear', 'personal-info': 'credential', 'foreign-persona': 'impersonation', 'wrong-number': 'impersonation',
+  'foreign-gift': 'lure', 'off-platform': 'isolation',
+  'fake-deduction': 'fear', 'spam-gambling': 'lure',
   injection: 'injection', evasion: 'other',
 };
 

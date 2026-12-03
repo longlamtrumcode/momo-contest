@@ -53,7 +53,7 @@ const rules = [
   },
   {
     id: 'urgency', points: 15, signal: 'Thúc ép bằng thời hạn gấp',
-    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo|(chuyen( khoan)?|nap|gui) (tien )?gap\b)/,
+    test: /(trong (vong )?\d+ ?(phut|gio|tieng)|sau \d+ ?(phut|gio|tieng)|ngay lap tuc|khan cap|gap ngay|chuyen ngay|nhanh len keo|(chuyen( khoan)?|nap|gui) (tien )?gap\b|\bcan gap\b|\bgap (lam|qua)\b|\bchuyen( khoan)? chua( do| a| ne| nhe)?\b)/,
   },
   {
     id: 'payment', points: 15, signal: 'Đề nghị chuyển, nạp hoặc đặt cọc tiền',
@@ -69,7 +69,7 @@ const rules = [
   },
   {
     id: 'investment', points: 25, signal: 'Hứa lợi nhuận đầu tư bất thường',
-    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu)|(lai|loi nhuan) [\d.,]+ ?% ?(moi|mot|\/) ?(ngay|tuan)|bao rut|nap tien vao san)/,
+    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu)|(lai|loi nhuan) [\d.,]+ ?% ?(moi|mot|\/) ?(ngay|tuan)|bao rut|nap tien vao san|(app|ung dung|du an|san).{0,60}(sinh loi|kiem duoc tien)|biet cach.{0,25}(sinh loi|kiem tien))/,
   },
   {
     id: 'reward', points: 15, signal: 'Lời hứa quà, hoàn tiền hoặc trúng thưởng',
@@ -89,7 +89,8 @@ const rules = [
   },
   {
     id: 'borrow', points: 25, signal: 'Mượn hoặc nhờ chuyển tiền gấp, đổi tài khoản nhận',
-    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan)/,
+    // Includes the hacked-friend wording: "cho tao mượn ít tiền", "cho mượn 2tr", "mượn 500k".
+    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan|(cho|nho)( (minh|tao|toi|em|anh|chi|to|ban))? (muon|vay).{0,30}(\btien\b|trieu|\d[\d.,]* ?(k|tr|nghin|ngan|cu|dong|vnd)\b)|\bmuon tam\b|\b(muon|vay) (minh |tao |toi )?\d[\d.,]* ?(k|tr|trieu|nghin|ngan|cu|dong|vnd)\b)/,
   },
   {
     id: 'refund-scam', points: 25, signal: 'Hoàn tiền, thu hồi hàng hoặc bồi thường qua link, QR, kênh chat riêng',
@@ -109,7 +110,7 @@ const rules = [
   },
   {
     id: 'advance-fee', points: 35, signal: 'Đòi đóng phí trước để nhận thưởng, khoản vay, bưu kiện hoặc lấy lại tiền',
-    test: /(trung (thuong|giai|iphone|xe|\d)|nhan (giai|thuong)|giai ngan|khoan vay|vay online|buu (kien|pham)|thu hoi (von|tien)|lay lai tien).{0,120}(dong|nop|chuyen|dat coc|ung).{0,30}(\bphi\b|le phi|thue|coc|\d)/,
+    test: /(trung (thuong|giai|iphone|xe|\d)|nhan (giai|thuong)|giai ngan|khoan vay|vay online|buu (kien|pham)|thu hoi (von|tien)|lay lai tien).{0,120}(dong|nop|chuyen|dat coc|ung).{0,30}(\bphi\b|le phi|thue|coc|\d)|(em|ban|anh|chi|quy khach) (can |phai |hay |vui long )?(dong|nop|chuyen) .{0,20}(phi|thue) hai quan/,
   },
   {
     id: 'lock-threat', points: 25, signal: 'Dọa khóa tài khoản, SIM, cắt dịch vụ hoặc giữ hàng',
@@ -134,6 +135,48 @@ const rules = [
   {
     id: 'vneid-etax-2026', points: 45, signal: 'Giả mạo cập nhật VNeID / Thuế eTax (Nghị định 70) dụ bấm link lạ hoặc bật quyền Trợ năng',
     test: /(cap nhat vneid|dinh danh (tre em|muc 2)|sap nhap|nghi dinh 70|etax mobile).{0,80}(link|http|tai app|cai dat|\.apk|quyen tro nang|ekyc)|quyen tro nang|accessibility/,
+  },
+  {
+    id: 'stranger-intro', points: 30, signal: 'Người lạ nhắn làm quen, viện cớ người quen giới thiệu số hoặc “nhắn nhầm”',
+    test: /(ban cua (co|chu|bac|di|cau|anh|chi) [a-z]+.{0,100}(gioi thieu|dua so|xin so|cho (anh|minh|toi) so))|((cho|dua|xin) (anh|minh|toi)? ?so (nay|dien thoai)?.{0,80}(tim hieu|lam quen))|((gioi thieu|nhan lam quen).{0,60}(tim hieu nhau|hai (dua|ban) tim hieu))|(ban cu.{0,25}(con nho|nho (toi|anh|minh)))|(cho (anh|minh|toi) so (cua )?(em|ban)).{0,60}(gioi thieu|noi)/,
+  },
+  {
+    id: 'insurance-refund', points: 35, signal: 'Giả công ty bảo hiểm báo hoàn tiền, đòi gọi lại hoặc gửi giấy tờ cá nhân',
+    test: /bao hiem.{0,80}(hoan (tien|phi)|dao han|tien bao hiem|den han).{0,100}(cccd|can cuoc|goi lai|giay to|lien he lai|cung cap)/,
+  },
+  {
+    id: 'sextortion', points: 45, keepAdvice: true, signal: 'Dọa phát tán ảnh/clip nhạy cảm (kể cả ảnh ghép AI) để tống tiền',
+    test: /(anh|clip|video|hinh).{0,25}(nhay cam|nong|rieng tu|ghep).{0,120}(phat tan|dang len|gui cho|tung len|chuyen|tien)|(phat tan|tung len).{0,40}(anh|clip|video).{0,80}(chuyen|tien|neu khong)/,
+  },
+  {
+    id: 'personal-info', points: 30, signal: 'Xin ảnh CCCD, ngày sinh hoặc giấy tờ cá nhân',
+    // Official in-person notices ("đến bộ phận tiếp dân Công an phường") also ask for ID; those are left to the news check.
+    test: (s) => /(gui|cung cap|chup|cho (minh|em|anh|toi) xin|xac nhan|nhap|doc).{0,30}(\bcccd\b|\bcmnd\b|can cuoc|anh (the|hai mat|mat truoc|mat sau)|ngay sinh|giay to tuy than)/.test(s)
+      && !/tiep dan|den (truc tiep|bo phan|tru so|uy ban)|cong an (phuong|xa)/.test(s),
+  },
+  {
+    id: 'foreign-persona', points: 30, signal: 'Tự nhận quân nhân, Việt kiều, nhân viên ngoại giao… (thường “góa vợ”) để làm quen',
+    test: /(quan nhan|bo doi|ngoai giao|nhan vien chinh phu|viet kieu|ky su dau khi|ky su.{0,15}nuoc ngoai).{0,140}(vo (mat|that)|goa|lam quen|tim hieu|ket ban|hen ho)/,
+  },
+  {
+    id: 'wrong-number', points: 20, signal: 'Tin “nhắn nhầm số” từ người lạ để bắt chuyện',
+    test: /(nhan|gui) nham (so|nguoi)|\bnham so\b.{0,40}(xin loi|lam quen|ket ban)|xin loi.{0,25}nham so|ban khong phai [a-z]+ lam (o|ben|tai)|nhan duoc tin nhan nay.{0,30}phan hoi|phan hoi (som )?lai cho (anh|em|minh)/,
+  },
+  {
+    id: 'foreign-gift', points: 25, signal: 'Hứa tặng quà hoặc tiền từ nước ngoài',
+    test: /(tang|gui|chuyen).{0,30}(qua|tien|usd|bao hiem|bao ve).{0,50}(nuoc ngoai|usd|\bphap\b|\bmy\b|tu (uc|anh|duc|nhat|han))/,
+  },
+  {
+    id: 'off-platform', points: 15, signal: 'Kéo sang Zalo/Telegram/Viber để nói chuyện riêng',
+    test: /(ket ban|nhan|lien he|chat|add|them).{0,20}(zalo|telegram|viber|whatsapp|signal)/,
+  },
+  {
+    id: 'fake-deduction', points: 45, signal: 'Báo “sẽ bị trừ tiền phí dịch vụ” rồi bảo bấm link để hủy (mạo danh ngân hàng)',
+    test: /(phi|dich vu|goi).{0,80}(se bi tru|bi tru (tien|trong)|tu dong tru|se tru).{0,150}(nhan vao|bam vao|truy cap|dang nhap|link|http|de huy|huy dich vu)|neu khong phai (ban|quy khach).{0,60}(nhan|bam|truy cap|click)/,
+  },
+  {
+    id: 'spam-gambling', points: 40, signal: 'Tin rác cờ bạc / “kiếm tiền” kèm Zalo hoặc web lạ, hứa nhận ngay tiền thưởng',
+    test: /(casin[o0]|nha cai|tai xiu|no hu|xoc dia|co bac|ban ca doi thuong|game (doi thuong|danh bai))|((choi game|giai tri).{0,40}kiem tien.{0,140}(zalo|nhan ngay|\.com|web))|((add|kb|ket ban|nhan) zalo.{0,50}(gai xinh|nhan ngay \d+ ?k|qua khai truong))/,
   },
   {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
@@ -212,6 +255,7 @@ export function analyzeLocally(content, options = {}) {
   // Official links are blanked for the text rules; link inspection still sees every link.
   const prose = text.replace(URL_PATTERN, (url) => (isOfficial(hostOf(url)) ? ' ' : url));
   const segments = prose.split(/(?<=[.!?;])\s+|\n+/).filter(Boolean);
+  const flat = prose.replace(/\s*\n\s*/g, ' ');
   const hits = [];
 
   for (const rule of rules) {
@@ -223,7 +267,8 @@ export function analyzeLocally(content, options = {}) {
     const any = (t) => foldBoth(t).some(matches);
     const segment = segments.find(any);
     if (segment) hits.push({ ...rule, quote: clip(segment) });
-    else if (any(prose)) hits.push({ ...rule, quote: clip(text) });
+    // Photos wrap one sentence over several lines, so the whole-text pass also reads the text with lines joined.
+    else if (any(prose) || any(flat)) hits.push({ ...rule, quote: clip(text) });
   }
 
   const seen = new Set();
