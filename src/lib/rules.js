@@ -132,6 +132,10 @@ const rules = [
     test: /(video call|goi hinh|deepfake).{0,60}(mat (mo|giat)|mang yeu|chay an|vay|muon|chuyen gap)/,
   },
   {
+    id: 'fake-credit-sms', points: 75, signal: 'SMS báo cộng tiền ngân hàng giả mạo (gửi từ SĐT di động cá nhân, giấu số dư SD:..VND hoặc lộ lỗi gõ tay)',
+    test: /(?:\+84\s*\d{2,3}[\s.-]*\d{6,8}|(?:\b0[35789][\d\s.-]{8,11})).{0,160}(?:tk\s+\d|gd\s*:\s*\+[\d.,]+\s*vnd|sd\s*:)|sd\s*:\s*(?:\.{2,}|\*{2,})\s*vnd|(?:gd\s*:\s*\+[\d.,]+\s*vnd.{0,60}\d{1,2}:\d{2}[a-z]\d?|trace\s*\/\s*[÷×])/,
+  },
+  {
     id: 'vneid-etax-2026', points: 45, signal: 'Giả mạo cập nhật VNeID / Thuế eTax (Nghị định 70) dụ bấm link lạ hoặc bật quyền Trợ năng',
     test: /(cap nhat vneid|dinh danh (tre em|muc 2)|sap nhap|nghi dinh 70|etax mobile).{0,80}(link|http|tai app|cai dat|\.apk|quyen tro nang|ekyc)|quyen tro nang|accessibility/,
   },
