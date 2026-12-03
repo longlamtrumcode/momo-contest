@@ -37,6 +37,7 @@ const ruleTactic = {
   'fake-deduction': 'fear', 'spam-gambling': 'lure',
   'vote-lure': 'impersonation',
   'debt-threat': 'fear',
+  'parcel-fee': 'pretext', 'fake-gov-app': 'authority', 'account-rental': 'lure', 'kidnap-hoax': 'fear', 'card-topup': 'impersonation',
   injection: 'injection', evasion: 'other',
 };
 
