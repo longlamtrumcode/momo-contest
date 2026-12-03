@@ -176,18 +176,6 @@
       ]
     },
     {
-      "id": "fake-credit-sms-fact",
-      "statement": "Ngân hàng không bao giờ gửi SMS biến động số dư (+VND) từ số điện thoại di động cá nhân (+84.../0x...), không giấu số dư kiểu 'SD:..VND' và không gõ lỗi chính tả. Chỉ tin khi tiền đã cộng thực tế trong ứng dụng ngân hàng của bạn.",
-      "source_title": "Khuyến cáo Bộ Công an & các Ngân hàng về thủ đoạn SMS biến động số dư giả và bill ảo",
-      "source_url": "https://mps.gov.vn/",
-      "verified": true,
-      "triggers": [
-        "fake-credit-sms",
-        "fake-proof",
-        "image-fake-bill"
-      ]
-    },
-    {
       "id": "report-156-5656",
       "statement": "Có thể phản ánh tin nhắn lừa đảo bằng cách soạn LD [số điện thoại phát tán] [nội dung] gửi 5656 hoặc 156, hoặc gọi tổng đài 156.",
       "source_title": "Hệ thống phản ánh tin nhắn/cuộc gọi rác (nospam.vncert.vn)",

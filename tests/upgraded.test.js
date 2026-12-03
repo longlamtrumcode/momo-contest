@@ -117,14 +117,3 @@ test('Emergency Copilot (/api/copilot) returns golden-hour playbook offline and 
   assert.equal(aiReply.model_used, 'gemini-test');
   assert.match(aiReply.answer_vi, /90 độ/);
 });
-
-test('Fake Bank Credit-Alert SMS from personal mobile number / masked balance (SD:..VND) / typo is caught as critical', async () => {
-  const fakeSms =
-    '+84 79 0001234\nTK 89xxx0001 BIDV GD: +39,800,000VND 25/11/26 13:20m2 SD:..VND: NGUYEN VAN A- 10000000001 ND: AGRIBANK Chuyen tien nhanh qua Ma QR TRACE/÷864783';
-  const res = await postAnalyze({ input_type: 'auto', content: fakeSms });
-  assert.equal(res.status, 200);
-  const data = await res.json();
-  assert.equal(data.risk_level, 'critical');
-  assert.ok(data.risk_score >= 75, String(data.risk_score));
-  assert.ok(data.layers.legal_facts.some((f) => f.id === 'fake-credit-sms-fact'));
-});
