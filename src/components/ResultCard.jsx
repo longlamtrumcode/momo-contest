@@ -26,6 +26,15 @@ import { showExtras } from '../config.js';
 import EmergencyCopilot from '../extras/EmergencyCopilot.jsx';
 import TracePanel from './TracePanel.jsx';
 
+// A plain-language verdict for every level. "Safe" is never one of them.
+const CONCLUSIONS = {
+  critical: 'Rất nhiều khả năng đây là lừa đảo. Dừng lại: đừng chuyển tiền, đừng bấm link, đừng đọc mã OTP.',
+  high: 'Có nhiều dấu hiệu lừa đảo. Đừng chuyển tiền cho đến khi bạn xác minh qua kênh chính thức.',
+  medium: 'Có dấu hiệu đáng ngờ. Chưa chắc là lừa đảo, nhưng hãy xác minh trước khi làm theo yêu cầu.',
+  low: 'Chưa thấy dấu hiệu lừa đảo rõ ràng. Điều này không có nghĩa là an toàn. Hãy tự hỏi:',
+  unknown: 'ShieldMate chưa thấy dấu hiệu lừa đảo nào trong nội dung này, nhưng không thể khẳng định là an toàn. Hãy tự hỏi:',
+};
+
 const MODE_LABELS = {
   multi_image: 'Phân tích gộp nhiều ảnh',
   image: 'Ảnh / biên lai (chữ đọc bằng OCR)',
@@ -308,6 +317,16 @@ export default function ResultCard({ result, origin, content, onClose }) {
           </div>
 
           <p className="summary-text">{result.summary}</p>
+          <div className={`conclusion conclusion-${result.risk_level}`}>
+            <strong>Kết luận:</strong> {CONCLUSIONS[result.risk_level] ?? CONCLUSIONS.unknown}
+            {['unknown', 'low'].includes(result.risk_level) && (
+              <ol>
+                <li>Có đúng là người bạn quen không? Gọi lại bằng số đã lưu từ trước.</li>
+                <li>Có bị thúc gấp, đòi chuyển tiền, xin OTP hay bấm link lạ không?</li>
+                <li>Số tài khoản nhận có đúng tên người bạn định trả không?</li>
+              </ol>
+            )}
+          </div>
 
           {result.risk_score !== null && (
             <div className="score">
