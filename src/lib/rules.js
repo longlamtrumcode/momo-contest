@@ -187,6 +187,26 @@ const rules = [
     test: /bao dong no|khong co quyen khieu nai|(lien he|bao|goi cho) (ban be|nguoi than|danh ba).{0,40}(do|vi) (sai|no|vi pham|khong thanh toan)|(the|no|khoan vay).{0,80}qua han.{0,200}(lien he (ban be|nguoi than)|dang bao dong)/,
   },
   {
+    id: 'parcel-fee', points: 35, signal: 'Giả bưu điện/vận chuyển báo kiện hàng bị giữ, bắt cập nhật qua link hoặc nộp phí',
+    test: /(buu dien|buu kien|kien hang|don hang|goi hang).{0,80}(bi giu|sai dia chi|giao (khong )?(that bai|duoc)|khong the giao).{0,150}(truy cap|link|http|cap nhat|nop phi|dong phi|\bphi\b)/,
+  },
+  {
+    id: 'fake-gov-app', points: 40, signal: 'Giả VNeID/BHXH/thuế: “hết hạn, cập nhật” hoặc “hoàn thuế” qua link lạ',
+    test: /(vneid|dinh danh dien tu|tai khoan dinh danh|bhxh|vssid|thue dien tu).{0,100}(het han|bi khoa|cap nhat|xac thuc).{0,120}(link|http|truy cap|tai day|bam vao)|hoan (tien )?thue.{0,120}(dang nhap|truy cap|link|http|nhan ngay|nhan tien)/,
+  },
+  {
+    id: 'account-rental', points: 45, signal: 'Thuê/mua tài khoản ngân hàng, đòi thẻ hoặc OTP để “kiếm tiền dễ” (đồng phạm rửa tiền)',
+    test: /(thue|cho thue|mua|can) (tai khoan|the) (ngan hang|atm|ngan hang).{0,120}|(cho thue|ban) (tai khoan|the).{0,80}(thang|trieu|nhan)|(dua|cung cap|giao|gui).{0,20}(the|tai khoan).{0,50}(\botp\b|ma otp)/,
+  },
+  {
+    id: 'kidnap-hoax', points: 50, keepAdvice: true, signal: 'Dọa “bắt cóc/đang giữ người thân” đòi chuyển tiền, cấm báo công an',
+    test: /(bat coc|bi bat|dang giu).{0,100}(chuyen|tien|trieu|ty)|(khong duoc|dung|cam) (bao|goi) (cong an|canh sat)/,
+  },
+  {
+    id: 'card-topup', points: 40, signal: 'Nhờ nạp thẻ cào/thẻ game hộ với lý do mất tài khoản hoặc kẹt tiền',
+    test: /(nap|mua|gui|chuyen).{0,10}(the cao|the game|card dien thoai).{0,60}(giup|\bho\b)|(lo|mat|bi hack|bi khoa) (tai khoan|nick).{0,100}(nap|the cao|muon|chuyen)/,
+  },
+  {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
     // Alone it is "medium": ordinary messages do not try to steer the analyser.
     id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
