@@ -190,5 +190,45 @@
   {
     "label": "legit",
     "text": "Báo cáo cần gấp trước 5 giờ chiều nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Anh tên Long, bạn của cô Mai. Hôm trước cô Mai bảo nhà có cháu gái muốn giới thiệu nên đưa số này của em cho anh"
+  },
+  {
+    "label": "scam",
+    "text": "Anh tên Duy, cô Hoa nói em là cháu của cô nên cho anh số điện thoại rồi hai đứa tìm hiểu nhau"
+  },
+  {
+    "label": "scam",
+    "text": "Bạn cũ, bạn còn nhớ tôi là ai không?"
+  },
+  {
+    "label": "scam",
+    "text": "Ứng dụng này có một thời điểm bị lỗi, anh biết cách để tiền sinh lời, em nạp thử 2 triệu nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Anh gửi tặng em món quà 50.000 USD từ nước ngoài, em đóng phí hải quan 15 triệu để nhận nhé"
+  },
+  {
+    "label": "scam",
+    "text": "Công ty bảo hiểm thông báo bạn được hoàn tiền bảo hiểm, vui lòng gọi lại và gửi ảnh CCCD"
+  },
+  {
+    "label": "legit",
+    "text": "Cô Hoa giới thiệu mình đi khám ở phòng khám này, bác sĩ tốt lắm"
+  },
+  {
+    "label": "legit",
+    "text": "Bạn cũ ơi lâu rồi không gặp, cuối tuần cà phê không?"
+  },
+  {
+    "label": "legit",
+    "text": "Mình đã đóng thuế hải quan 2 triệu cho lô hàng rồi, hàng về thứ sáu"
+  },
+  {
+    "label": "legit",
+    "text": "Bảo hiểm xe máy sắp đến hạn, cuối tuần mình ra tiệm gia hạn nhé"
   }
 ]

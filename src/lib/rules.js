@@ -69,7 +69,7 @@ const rules = [
   },
   {
     id: 'investment', points: 25, signal: 'Hứa lợi nhuận đầu tư bất thường',
-    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu)|(lai|loi nhuan) [\d.,]+ ?% ?(moi|mot|\/) ?(ngay|tuan)|bao rut|nap tien vao san)/,
+    test: /(loi nhuan.{0,30}(\d+ ?%|cao|cam ket)|cam ket.{0,20}(lai|loi nhuan)|san (tien ao|dau tu)|(lai|loi nhuan) [\d.,]+ ?% ?(moi|mot|\/) ?(ngay|tuan)|bao rut|nap tien vao san|(app|ung dung|du an|san).{0,60}(sinh loi|kiem duoc tien)|biet cach.{0,25}(sinh loi|kiem tien))/,
   },
   {
     id: 'reward', points: 15, signal: 'Lời hứa quà, hoàn tiền hoặc trúng thưởng',
@@ -110,7 +110,7 @@ const rules = [
   },
   {
     id: 'advance-fee', points: 35, signal: 'Đòi đóng phí trước để nhận thưởng, khoản vay, bưu kiện hoặc lấy lại tiền',
-    test: /(trung (thuong|giai|iphone|xe|\d)|nhan (giai|thuong)|giai ngan|khoan vay|vay online|buu (kien|pham)|thu hoi (von|tien)|lay lai tien).{0,120}(dong|nop|chuyen|dat coc|ung).{0,30}(\bphi\b|le phi|thue|coc|\d)/,
+    test: /(trung (thuong|giai|iphone|xe|\d)|nhan (giai|thuong)|giai ngan|khoan vay|vay online|buu (kien|pham)|thu hoi (von|tien)|lay lai tien).{0,120}(dong|nop|chuyen|dat coc|ung).{0,30}(\bphi\b|le phi|thue|coc|\d)|(em|ban|anh|chi|quy khach) (can |phai |hay |vui long )?(dong|nop|chuyen) .{0,20}(phi|thue) hai quan/,
   },
   {
     id: 'lock-threat', points: 25, signal: 'Dọa khóa tài khoản, SIM, cắt dịch vụ hoặc giữ hàng',
@@ -135,6 +135,14 @@ const rules = [
   {
     id: 'vneid-etax-2026', points: 45, signal: 'Giả mạo cập nhật VNeID / Thuế eTax (Nghị định 70) dụ bấm link lạ hoặc bật quyền Trợ năng',
     test: /(cap nhat vneid|dinh danh (tre em|muc 2)|sap nhap|nghi dinh 70|etax mobile).{0,80}(link|http|tai app|cai dat|\.apk|quyen tro nang|ekyc)|quyen tro nang|accessibility/,
+  },
+  {
+    id: 'stranger-intro', points: 30, signal: 'Người lạ nhắn làm quen, viện cớ người quen giới thiệu số hoặc “nhắn nhầm”',
+    test: /(ban cua (co|chu|bac|di|cau|anh|chi) [a-z]+.{0,100}(gioi thieu|dua so|xin so|cho (anh|minh|toi) so))|((cho|dua|xin) (anh|minh|toi)? ?so (nay|dien thoai)?.{0,80}(tim hieu|lam quen))|((gioi thieu|nhan lam quen).{0,60}(tim hieu nhau|hai (dua|ban) tim hieu))|(ban cu.{0,25}(con nho|nho (toi|anh|minh)))|(cho (anh|minh|toi) so (cua )?(em|ban)).{0,60}(gioi thieu|noi)/,
+  },
+  {
+    id: 'insurance-refund', points: 35, signal: 'Giả công ty bảo hiểm báo hoàn tiền, đòi gọi lại hoặc gửi giấy tờ cá nhân',
+    test: /bao hiem.{0,80}(hoan (tien|phi)|dao han|tien bao hiem|den han).{0,100}(cccd|can cuoc|goi lai|giay to|lien he lai|cung cap)/,
   },
   {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
