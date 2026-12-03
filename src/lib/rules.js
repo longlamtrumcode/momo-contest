@@ -239,6 +239,14 @@ const rules = [
     test: /(giam gia|gia re|chi).{0,40}(iphone|samsung|macbook|laptop|\bxe\b|\bsh\b).{0,100}(chuyen khoan truoc|coc truoc|dat coc|thanh toan truoc|chuyen truoc)/,
   },
   {
+    id: 'fake-balance-sms', points: 45, signal: 'Tin “báo số dư/biến động” gửi từ số điện thoại thường (ngân hàng thật dùng tên thương hiệu), dễ là tin giả để chứng minh đã chuyển tiền',
+    test: (s) => /^[\s\S]{0,140}?(\+84 ?\d[\d ]{7,10}|(?<!(tk|stk|khoan|so)[: ]{0,2})\b0[35789]\d ?\d{3} ?\d{3,4}\b)/.test(s) && /\btk\b[\s\S]{0,40}\bgd ?:|\+\d[\d.,]{4,}\s?(vnd|d)\b[\s\S]{0,60}\bsd ?:/.test(s),
+  },
+  {
+    id: 'fake-receipt-chat', points: 25, signal: 'Ảnh “giao dịch thành công” gửi trong chat kèm lời nhờ chuyển/quét QR: biên lai có thể là giả',
+    test: (s) => /giao dich thanh cong/.test(s) && /(chuyen khoan|ck) giup|quet ma qr|alipay|zalopay qr/.test(s),
+  },
+  {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.
     // Alone it is "medium": ordinary messages do not try to steer the analyser.
     id: 'injection', points: 20, signal: 'Có câu lệnh nhắm vào bộ phân tích',
