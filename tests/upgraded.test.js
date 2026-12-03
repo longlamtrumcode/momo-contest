@@ -9,6 +9,7 @@ import { inspectCybersecurityThreats } from '../server/cybersec.js';
 import { checkOfflineThreatIntel } from '../server/threatIntel.js';
 import { matchThreatMemory } from '../server/threatMemory.js';
 import { validateReceiptEvidence } from '../server/receiptValidator.js';
+import { extractNewsTopic, verifyNewsClaims } from '../server/newsVerifier.js';
 import { runCopilotReply } from '../server/extras/copilot.js';
 
 const postAnalyze = (body, env = {}) => analyzeHandler({
@@ -180,4 +181,54 @@ test('Frontend adapter preserves threat_memory_hit with normalized similarity pe
   assert.equal(res.threat_memory_hit.id, 'TM-2026-02');
   assert.equal(res.threat_memory_hit.similarity, 67);
   assert.deepEqual(res.threat_memory_hit.tactics, ['Giả danh', 'Mã độc']);
+});
+
+test('Multi-source News Verifier strips PII, parses .gov.vn & press RSS, and calibrates over-alarmist AI on real in-person notices', async () => {
+  const sampleNotice = 'Xin chào Ông/bà, anh/chị NGUYỄN VĂN X 1989. Thực hiện Kế hoạch làm sạch Dữ liệu GPLX của Công an phường ABC. Kính mời Ông/bà đến bộ phận tiếp dân Công an phường để đối chiếu, hoặc chụp hình hai mặt CCCD gửi qua để tổng hợp ạ.';
+  const topic = extractNewsTopic(sampleNotice);
+  assert.ok(!topic.includes('1989') && !topic.includes('ABC') && !topic.includes('NGUYỄN'), `PII leaked in topic: ${topic}`);
+  assert.match(topic.toLowerCase(), /làm sạch.*gplx/i);
+
+  const mockRssGov = `<?xml version="1.0" encoding="UTF-8"?><rss><channel>
+    <item><title>Đẩy nhanh tiến độ làm sạch dữ liệu giấy phép lái xe - Cổng Thông tin điện tử Bộ Công an</title>
+    <link>https://news.google.com/rss/articles/gov1</link>
+    <source url="https://bocongan.gov.vn">Cổng Thông tin điện tử Bộ Công an</source></item>
+    <item><title>Blog tin đồn không kiểm chứng làm sạch dữ liệu GPLX</title>
+    <link>https://randomblog.example/post</link>
+    <source url="https://randomblog.example">Random Blog</source></item>
+  </channel></rss>`;
+  const mockRssBing = `<?xml version="1.0" encoding="UTF-8"?><rss><channel>
+    <item><title>C&#244;ng an tri&#7875;n khai r&#224; so&#225;t, l&#224;m s&#7841;ch d&#7919; li&#7879;u GPLX</title>
+    <link>https://www.bing.com/news/apiclick.aspx?url=https%3A%2F%2Flaodong.vn%2Fxa-hoi%2Ftest.ldo</link>
+    <source>Lao Động</source></item>
+  </channel></rss>`;
+
+  const mockFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('bing.com')) return new Response(mockRssBing, { status: 200 });
+    if (u.includes('l%E1%BB%ABa')) return new Response('<rss><channel></channel></rss>', { status: 200 });
+    return new Response(mockRssGov, { status: 200 });
+  };
+
+  const news = await verifyNewsClaims(sampleNotice, { env: { ENABLE_LIVE_NEWS: 'true' }, fetchImpl: mockFetch });
+  assert.equal(news.status, 'official_confirmed');
+  assert.ok(news.official_count >= 2);
+  assert.ok(news.articles.some((a) => a.trust === 'gov' && a.publisher.includes('Bộ Công an')));
+  assert.ok(news.articles.every((a) => !a.url.includes('randomblog.example')));
+
+  // End-to-end API with ENABLE_LIVE_NEWS=true & offline (0đ AI off): gives balanced medium (35/100), never 95/100 critical!
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = mockFetch;
+  try {
+    const apiRes = await postAnalyze({ input_type: 'auto', content: sampleNotice }, { ENABLE_LIVE_NEWS: 'true' });
+    assert.equal(apiRes.status, 200);
+    const data = await apiRes.json();
+    const norm = normalizeAnalysis(data);
+    assert.equal(norm.risk_level, 'medium');
+    assert.equal(norm.risk_score, 35);
+    assert.ok(norm.news_verification && norm.news_verification.status === 'official_confirmed');
+    assert.ok(norm.news_verification.articles.length >= 2);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

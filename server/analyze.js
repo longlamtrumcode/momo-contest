@@ -12,6 +12,7 @@ import { checkOfflineThreatIntel } from './threatIntel.js';
 import { matchThreatMemory } from './threatMemory.js';
 import { validateReceiptEvidence } from './receiptValidator.js';
 import { synthesizeOfflineCase } from './caseSynthesizer.js';
+import { verifyNewsClaims } from './newsVerifier.js';
 import {
   evaluateEntityConsistency,
   extractIocsAndOsintLinks,
@@ -177,7 +178,7 @@ export async function runAnalysis(request, env = {}) {
     isLookupOnly,
   });
 
-  // 3 + 4. Link reputation + Live OSINT and AI-First Deep Reasoning run in parallel.
+  // 3 + 4. Multi-source Official News Verification + Link reputation + Live OSINT and AI-First Deep Reasoning.
   const runAi = request.useAi && aiEnabled(env) && !isLookupOnly;
   const timed = async (fn) => {
     const since = Date.now();
@@ -187,7 +188,14 @@ export async function runAnalysis(request, env = {}) {
       return { error, ms: Date.now() - since };
     }
   };
-  const toolEvidence = (iocs.length || entityCheck.warnings.length || cyber.findings.length || offlineIntel.hits.length || receiptCheck.findings.length || memMatch.hit)
+
+  // Run multi-source official news cross-check first when relevant so AI sees real .gov.vn/press facts.
+  // Returns immediately (<1ms, status='not_run') for non-public texts or offline test runs.
+  const newsRun = await timed(() => verifyNewsClaims(text, { env }));
+  const newsCheck = newsRun.value ?? { status: 'not_run', query: '', summary: '', articles: [], official_count: 0, scam_warning_count: 0, sources_checked: [] };
+
+  const hasNewsContext = newsCheck.status !== 'not_run' && newsCheck.articles.length > 0;
+  const toolEvidence = (iocs.length || entityCheck.warnings.length || cyber.findings.length || offlineIntel.hits.length || receiptCheck.findings.length || memMatch.hit || hasNewsContext)
     ? {
         iocs: iocs.slice(0, 6).map(({ kind, value, status }) => ({ kind, value, status })),
         entity_warnings: entityCheck.warnings,
@@ -195,6 +203,16 @@ export async function runAnalysis(request, env = {}) {
         offline_intel: offlineIntel.hits.map(({ type, detail }) => ({ type, detail })),
         receipt_anomalies: receiptCheck.findings.map((f) => f.signal),
         threat_memory: memMatch.hit ? { id: memMatch.hit.id, title: memMatch.hit.title, similarity: memMatch.similarity } : null,
+        news_verification: hasNewsContext
+          ? {
+              status: newsCheck.status,
+              query: newsCheck.query,
+              summary: newsCheck.summary,
+              official_count: newsCheck.official_count,
+              scam_warning_count: newsCheck.scam_warning_count,
+              headlines: newsCheck.articles.slice(0, 4).map((a) => ({ title: a.title, publisher: a.publisher, trust: a.trust, stance: a.stance })),
+            }
+          : null,
       }
     : null;
 
@@ -238,8 +256,11 @@ export async function runAnalysis(request, env = {}) {
         ? ` Live OSINT (${liveOsint.checked.join(', ')}): phát hiện ${liveHits.length} hồ sơ tố cáo.`
         : ` Live OSINT (${liveOsint.checked.join(', ')}): chưa ghi nhận bài tố cáo công khai.`)
     : '';
-  const osintDetail = `${links.detail}${liveNote}`.trim();
-  trace.push({ stage: 'Tra cứu link', status: `${osintTotalHits} lượt khớp`, detail: osintDetail, ms: linkRun.ms });
+  const newsNote = newsCheck.status !== 'not_run'
+    ? ` Đối chiếu tin tức (${newsCheck.sources_checked.length} nguồn): ${newsCheck.official_count} tin chính thống, ${newsCheck.scam_warning_count} tin cảnh báo lừa đảo.`
+    : '';
+  const osintDetail = `${links.detail}${liveNote}${newsNote}`.trim();
+  trace.push({ stage: 'Tra cứu link', status: `${osintTotalHits} lượt khớp`, detail: osintDetail, ms: linkRun.ms + newsRun.ms });
 
   const rulePoints = Math.min(100, rules.evidence.reduce((sum, item) => sum + item.points, 0));
   const linkPoints = Math.max(
@@ -278,11 +299,21 @@ export async function runAnalysis(request, env = {}) {
   }
 
   // 5. Fusion: AI can raise the score (including novel zero-regex scams!) but never lower hard checks.
+  // Principled News-Grounded Calibration: when official .gov.vn / mainstream press confirms the public campaign
+  // is real AND there are zero hard scam signals (no money/OTP/link/APK/threat/secrecy) AND it invites an
+  // in-person office visit, prevent alarmist 90+/100 false positives while still warning to verify before sending ID photos online.
   t = Date.now();
-  const aiScore = ai?.output.risk_score ?? 0;
-  const score = Math.max(hardScore, aiScore);
+  const rawAiScore = ai?.output.risk_score ?? 0;
+  const invitesInPerson = /(?:đến|lên)\s+(?:trực\s*tiếp|bộ\s*phận\s*tiếp\s*dân|trụ\s*sở|công\s*an|ủy\s*ban|ubnd|cơ\s*quan|phòng\s*giao\s*dịch|chi\s*nhánh)/iu.test(text);
+  const asksIdPhotoOnline = /(?:chụp|gửi)\s+(?:ảnh|hình)[^.!?\n]{0,40}(?:hai|2)\s*mặt|chụp[^.!?\n]{0,35}(?:cccd|cmnd|căn\s*cước|hộ\s*chiếu|gplx)/iu.test(text);
+  const officialNewsBacked = newsCheck.status === 'official_confirmed' || newsCheck.status === 'official_with_scam_warning';
+  const newsCalibratedAi = Boolean(ai && officialNewsBacked && hardScore === 0 && invitesInPerson && rawAiScore > 45);
+  const newsIdCautionOffline = Boolean(!ai && officialNewsBacked && hardScore === 0 && invitesInPerson && asksIdPhotoOnline);
+
+  const aiScore = newsCalibratedAi ? 45 : rawAiScore;
+  const score = Math.max(hardScore, aiScore, newsIdCautionOffline ? 35 : 0);
   const hardSignal = rules.evidence.length > 0 || osintTotalHits > 0;
-  const anySignal = hardSignal || (ai && aiScore >= 20);
+  const anySignal = hardSignal || newsIdCautionOffline || (ai && aiScore >= 20);
   const level = score >= 20 ? levelFromScore(score) : ai && !hardSignal ? 'low' : 'unknown';
 
   // Merge IOCs discovered inside Vision OCR extracted_text too!
@@ -345,26 +376,37 @@ export async function runAnalysis(request, env = {}) {
     riskScore: score,
   });
 
+  const calibratedHeadline = (newsCalibratedAi || newsIdCautionOffline)
+    ? 'Chủ trương có thật trên báo chí, nhưng cần xác minh trước khi gửi giấy tờ qua mạng'
+    : null;
+  const calibratedSummary = (newsCalibratedAi || newsIdCautionOffline)
+    ? `${newsCheck.summary} Nội dung mời đến trực tiếp bộ phận tiếp dân và không đòi chuyển tiền, OTP hay bấm link lạ. Tuy nhiên, tuyệt đối hạn chế gửi ảnh 2 mặt giấy tờ tùy thân cho tài khoản cá nhân lạ trên mạng xã hội — tốt nhất bạn đến trực tiếp trụ sở hoặc gọi số trực ban công khai để đối chiếu.`
+    : null;
+
   return {
     ...rules,
     detected_mode: detectedMode,
     risk_level: level,
     risk_score: anySignal ? score : ai ? score : null,
     confidence: o?.confidence ?? null,
-    category: o?.scam_type || (liveHits.length ? 'Định danh có tiền sử bị tố cáo lừa đảo' : cyber.findings.length ? 'Cảnh báo An ninh mạng (CSCV 2026 / OWASP)' : memMatch.hit ? memMatch.hit.title : ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link'),
+    category: calibratedHeadline
+      ? 'Thông báo hành chính cần xác minh kênh liên hệ'
+      : (o?.scam_type || (liveHits.length ? 'Định danh có tiền sử bị tố cáo lừa đảo' : cyber.findings.length ? 'Cảnh báo An ninh mạng (CSCV 2026 / OWASP)' : memMatch.hit ? memMatch.hit.title : ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link')),
     headline:
       (liveHits.length && 'Phát hiện tiền sử tố cáo lừa đảo trực tuyến')
       || (listed && 'Đường link nằm trong danh sách cảnh báo')
+      || calibratedHeadline
       || o?.headline
       || (cyber.findings.length ? 'Phát hiện dấu hiệu tấn công mạng / mã độc' : rules.headline),
-    summary: o?.summary || (isLookupOnly && !liveHits.length
+    summary: calibratedSummary || o?.summary || (isLookupOnly && !liveHits.length
       ? 'Chưa ghi nhận bài tố cáo công khai khớp với mã định danh này. Tuy nhiên kẻ gian thường xuyên mua tài khoản rác mới mở — hãy dán kèm đoạn hội thoại hoặc ảnh chụp để AI phân tích sâu hơn.'
       : rules.summary),
     red_flags: redFlags,
-    timeline: o?.timeline?.length ? o.timeline : (offlineSynth.timeline.length ? offlineSynth.timeline : rules.timeline),
+    timeline: (newsCalibratedAi || newsIdCautionOffline) ? [] : (o?.timeline?.length ? o.timeline : (offlineSynth.timeline.length ? offlineSynth.timeline : rules.timeline)),
     evidence,
     breakdown: anySignal ? { rules: rulePoints, osint: osintStatus === 'exact' || osintStatus === 'none' ? linkPoints : null, behavior: ai ? aiScore : null } : null,
     osint: { status: osintStatus, detail: osintDetail },
+    news_verification: newsCheck,
     iocs: finalIocs,
     osint_links: finalOsintLinks,
     live_osint_hits: liveHits,
@@ -375,6 +417,11 @@ export async function runAnalysis(request, env = {}) {
     recommendations: [...new Set([
       ...(liveHits.length ? ['Dừng giao dịch ngay lập tức — định danh này đã có hồ sơ bị tố cáo công khai.'] : []),
       ...(listed ? ['Không mở đường link này và không nhập bất kỳ thông tin nào.'] : []),
+      ...((newsCalibratedAi || newsIdCautionOffline) ? [
+        'Ưu tiên đến trực tiếp bộ phận tiếp dân tại trụ sở cơ quan/phường/xã thay vì gửi ảnh 2 mặt giấy tờ tùy thân cho tài khoản lạ trên mạng xã hội.',
+        'Nếu cần xác minh trước khi đi, gọi số điện thoại trực ban công khai của cơ quan địa phương hoặc hỏi tổ trưởng dân phố/cảnh sát khu vực quen biết.',
+        'Tuyệt đối không chuyển tiền, không bấm link lạ, không cài ứng dụng ngoài kho chính thức và không đọc mã OTP cho bất kỳ ai.',
+      ] : []),
       ...(o?.recommendations ?? []),
       ...rules.recommendations,
     ])].slice(0, 7),

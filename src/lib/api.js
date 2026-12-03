@@ -104,6 +104,19 @@ export function normalizeAnalysis(payload) {
   const memSimilarity = typeof memSimilarityRaw === 'number' && Number.isFinite(memSimilarityRaw)
     ? percent(memSimilarityRaw <= 1 ? Math.round(memSimilarityRaw * 100) : Math.round(memSimilarityRaw))
     : percent(memSimilarityRaw);
+  const rawNews = isObject(data.news_verification) ? data.news_verification : null;
+  const newsArticles = rawNews
+    ? objects(rawNews.articles)
+        .map((a) => ({
+          title: text(a.title),
+          url: https(a.url),
+          publisher: text(a.publisher),
+          trust: a.trust === 'gov' ? 'gov' : 'press',
+          stance: a.stance === 'scam_warning' ? 'scam_warning' : 'policy_confirmed',
+          pub_date: text(a.pub_date),
+        }))
+        .filter((a) => a.title && a.url)
+    : [];
 
   return {
     analyzed_text: analyzedText,
@@ -165,6 +178,17 @@ export function normalizeAnalysis(payload) {
       .map((item) => ({ encoded: text(item.encoded), decoded: text(item.decoded) }))
       .filter((item) => item.decoded),
     entity_warnings: strings(data.entity_warnings),
+    news_verification: rawNews && text(rawNews.status) && text(rawNews.status) !== 'not_run'
+      ? {
+          status: text(rawNews.status),
+          query: text(rawNews.query),
+          summary: text(rawNews.summary),
+          official_count: count(rawNews.official_count) ?? 0,
+          scam_warning_count: count(rawNews.scam_warning_count) ?? 0,
+          sources_checked: strings(rawNews.sources_checked),
+          articles: newsArticles,
+        }
+      : null,
     threat_memory_hit: memHit && text(memHit.title)
       ? {
           id: text(memHit.id),

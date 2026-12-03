@@ -8,6 +8,7 @@ import {
   FileText,
   Globe,
   HelpCircle,
+  Newspaper,
   Share2,
   ShieldAlert,
   ShieldCheck,
@@ -80,6 +81,50 @@ function QrDetails({ qr }) {
       <h4>Thông tin đọc được từ mã QR</h4>
       {!qr.vietqr && <p className="fine">Không tìm thấy thông tin tài khoản theo định dạng VietQR.</p>}
       <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+const NEWS_STATUS_META = {
+  official_confirmed: { label: 'Báo chí & .gov.vn xác nhận chủ trương có thật', tone: 'gov' },
+  official_with_scam_warning: { label: 'Chủ trương có thật · Nhưng có cảnh báo giả mạo', tone: 'mixed' },
+  scam_warning_confirmed: { label: 'Báo chí cảnh báo thủ đoạn lừa đảo', tone: 'scam' },
+  unverified: { label: 'Chưa thấy tin tức khớp trên báo chí chính thống', tone: 'neutral' },
+};
+
+function NewsVerificationBox({ news }) {
+  if (!news || news.status === 'not_run' || (!news.articles?.length && news.status === 'unverified')) return null;
+  const meta = NEWS_STATUS_META[news.status] || NEWS_STATUS_META.unverified;
+  return (
+    <div className={`news-box news-${meta.tone}`}>
+      <div className="news-head">
+        <h4><Newspaper size={16} /> Đối chiếu báo chí &amp; Cổng thông tin chính thống</h4>
+        <span className="news-badge">{meta.label}</span>
+      </div>
+      {news.summary && <p className="news-summary">{news.summary}</p>}
+      {news.articles?.length > 0 && (
+        <ul className="news-list">
+          {news.articles.map((art, idx) => (
+            <li key={`${idx}-${art.url}`}>
+              <a href={art.url} target="_blank" rel="noopener noreferrer">
+                {art.title} <ExternalLink size={12} />
+              </a>
+              <div className="news-meta">
+                <span className={`tag ${art.trust === 'gov' ? 'gov-tag' : ''}`}>
+                  {art.trust === 'gov' ? 'Cổng TTĐT .gov.vn' : 'Báo chí chính thống'}
+                </span>
+                <span className={`tag ${art.stance === 'scam_warning' ? 'scam-tag' : 'ok-tag'}`}>
+                  {art.stance === 'scam_warning' ? 'Cảnh báo lừa đảo' : 'Xác nhận chủ trương'}
+                </span>
+                <span>{art.publisher}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {news.sources_checked?.length > 0 && (
+        <p className="fine">Nguồn đã đối chiếu tự động: {news.sources_checked.join(' · ')}.</p>
+      )}
     </div>
   );
 }
@@ -313,6 +358,8 @@ export default function ResultCard({ result, origin, content, onClose }) {
 
         {/* NHÓM 2: VÌ SAO CẢNH BÁO? */}
         <p className="section-group-label">2. Vì sao ShieldMate cảnh báo?</p>
+
+        <NewsVerificationBox news={result.news_verification} />
 
         <SecurityAlerts liveHits={liveHits} cyberFindings={cyberFindings} decoded={decoded} />
 
