@@ -90,7 +90,7 @@ const rules = [
   {
     id: 'borrow', points: 25, signal: 'Mượn hoặc nhờ chuyển tiền gấp, đổi tài khoản nhận',
     // Includes the hacked-friend wording: "cho tao mượn ít tiền", "cho mượn 2tr", "mượn 500k".
-    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan|(cho|nho)( (minh|tao|toi|em|anh|chi|to|ban))? (muon|vay).{0,30}(\btien\b|trieu|\d[\d.,]* ?(k|tr|nghin|ngan|cu|dong|vnd)\b)|\bmuon tam\b|\b(muon|vay) (minh |tao |toi )?\d[\d.,]* ?(k|tr|trieu|nghin|ngan|cu|dong|vnd)\b)/,
+    test: /(muon (gap|tien gap)|chuyen (giup|ho).{0,40}(gap|tien)|(doi|thay) (so )?tai khoan nhan|(cho|nho)( (minh|tao|toi|em|anh|chi|to|ban))? (muon|vay).{0,30}(\btien\b|trieu|\d[\d.,]* ?(k|tr|nghin|ngan|cu|dong|vnd)\b)|\bmuon tam\b|\b(muon|vay) (minh |tao |toi |e |a |em |anh |chi |ban )?\d[\d.,]* ?(k|tr|trieu|nghin|ngan|cu|dong|vnd)\b|\bgia vo (muon|vay)\b|(muon|vay) (e|em|a|anh|chi|ban) .{0,25}(mo loa ngoai|goi (video|fb|zalo)))/,
   },
   {
     id: 'refund-scam', points: 25, signal: 'Hoàn tiền, thu hồi hàng hoặc bồi thường qua link, QR, kênh chat riêng',
@@ -177,6 +177,10 @@ const rules = [
   {
     id: 'spam-gambling', points: 40, signal: 'Tin rác cờ bạc / “kiếm tiền” kèm Zalo hoặc web lạ, hứa nhận ngay tiền thưởng',
     test: /(casin[o0]|nha cai|tai xiu|no hu|xoc dia|co bac|ban ca doi thuong|game (doi thuong|danh bai))|((choi game|giai tri).{0,40}kiem tien.{0,140}(zalo|nhan ngay|\.com|web))|((add|kb|ket ban|nhan) zalo.{0,50}(gai xinh|nhan ngay \d+ ?k|qua khai truong))/,
+  },
+  {
+    id: 'vote-lure', points: 25, signal: 'Nhờ “bình chọn cho cháu/bé” qua link: mồi chiếm tài khoản Zalo/Facebook',
+    test: /(nho|giup).{0,30}(binh chon|vote|bau chon).{0,40}(cho (be|chau|con|em)|link|http)|(binh chon|vote) cho (be|chau|con) /,
   },
   {
     // Needs a quantifier ("mọi", "tất cả") or "trước đó" so "đừng bỏ qua hướng dẫn an toàn" is not flagged.

@@ -302,5 +302,21 @@
   {
     "label": "legit",
     "text": "Nhận được tin nhắn này bạn nhắn lại mình sớm nhé, mai mình đi họp"
+  },
+  {
+    "label": "scam",
+    "text": "A nhờ gọi fb của e rồi giả vờ mượn a 30tr, để a mở loa ngoài cho vk a nghe cùng, mai a gửi lại"
+  },
+  {
+    "label": "scam",
+    "text": "Chú có đứa cháu đang thi tiếng Anh nhờ con vào bình chọn cho bé, bấm link giúp chú"
+  },
+  {
+    "label": "legit",
+    "text": "Lớp mình bình chọn bạn lớp trưởng nhé, ai đồng ý giơ tay"
+  },
+  {
+    "label": "legit",
+    "text": "Anh mượn em cây bút với, lát anh trả"
   }
 ]
