@@ -266,6 +266,7 @@ tr.failed td { background: #fdecea; }
 .cyber-box { margin-bottom: 12px; padding: 12px; border-radius: 11px; background: #1e2522; color: #e9f2ed; font-size: 13px; }
 .cyber-box li { margin-bottom: 8px; }
 .cyber-box code, .decoded-box code { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 7px; background: #101513; color: #8ef2b8; font-size: 12px; overflow-wrap: anywhere; }
+.cyber-fix { margin: 5px 0 0; font-size: 12.5px; color: #d8ebe0; }
 .decoded-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid #33403a; }
 
 .ioc-box { padding: 11px 12px; border-radius: 11px; background: var(--soft); border: 1px solid var(--line); }

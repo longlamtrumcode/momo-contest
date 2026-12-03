@@ -168,4 +168,26 @@ export const demos = [
     timeline: [['Cài lệnh', 'Chèn câu điều khiển bộ phân tích.'], ['Xin mã', 'Đổi hoàn tiền lấy OTP.'], ['Có thể tiếp theo', 'Chiếm tài khoản.', 'next']],
     share: 'Mình nhận được tin hoàn tiền đòi OTP. Mình chưa gửi mã. Bạn giúp mình xác minh nhé.',
   }),
+  demo({
+    id: 'security-log', mode: 'message', icon: 'shield', title: 'Truy vết xâm nhập & Lỗ hổng', caption: 'An ninh mạng · Log SSRF + Brute-Force',
+    content: '2026-12-03 02:14:01 POST /api/login 401\n2026-12-03 02:14:02 POST /api/login 401\n2026-12-03 02:14:03 POST /api/login 401\n2026-12-03 02:14:04 POST /api/login 403\n2026-12-03 02:14:09 GET /api/proxy?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/ 200',
+    headline: 'Phát hiện chuỗi dò quét & tấn công SSRF Cloud Metadata',
+    summary: 'Nhật ký hệ thống ghi nhận hàng loạt lượt đăng nhập thất bại (Brute-Force) theo sau bởi truy vấn SSRF nhắm vào AWS IMDS (169.254.169.254).',
+    signals: [
+      ['http://169.254.169.254/latest/meta-data/iam/security-credentials/', 'Tấn công SSRF truy xuất Cloud Metadata (CWE-918)', 50, 'rules'],
+      ['POST /api/login 401 / 403 (4 lượt liên tiếp)', 'Cảnh báo bất thường Brute-Force xác thực (MITRE T1110)', 40, 'rules'],
+    ],
+    recommendations: [
+      'Chặn ngay IP nguồn trên WAF/Cloudflare và bật Rate Limiting cho endpoint /api/login.',
+      'Bắt buộc bật IMDSv2 (session token) và chặn outbound tới dải IP nội bộ 169.254.169.254.',
+      'Thu hồi và xoay vòng ngay IAM Role Credentials nếu phản hồi trả về mã 200.',
+    ],
+    questions: ['Lượt gọi tới /api/proxy có trả về nội dung metadata trong response body không?', 'Tài khoản hoặc IAM Role tương ứng đã phát sinh hành động bất thường nào trong CloudTrail chưa?'],
+    timeline: [
+      ['Dò quét & Brute-Force', 'Gửi liên tiếp nhiều yêu cầu đăng nhập sai để thăm dò tài khoản.'],
+      ['Khai thác SSRF', 'Lợi dụng endpoint proxy truy xuất địa chỉ nội bộ 169.254.169.254.'],
+      ['Nguy cơ tiếp theo', 'Đánh cắp IAM credentials tạm thời để truy cập cơ sở dữ liệu hoặc dịch vụ cloud.', 'next'],
+    ],
+    share: 'Hệ thống vừa phát hiện chuỗi tấn công Brute-Force kết hợp SSRF nhắm vào Cloud Metadata trong log. Đội vận hành cần chặn IP và xoay vòng IAM key ngay.',
+  }),
 ];

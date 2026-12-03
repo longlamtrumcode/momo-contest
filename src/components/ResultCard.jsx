@@ -175,12 +175,13 @@ function SecurityAlerts({ liveHits, cyberFindings, decoded }) {
 
       {cyberFindings.length > 0 && (
         <div className="cyber-box">
-          <h4><Terminal size={17} /> Cảnh báo An ninh mạng (CSCV 2026 &amp; OWASP)</h4>
+          <h4><Terminal size={17} /> Cảnh báo An ninh mạng &amp; Truy vết xâm nhập (OWASP / CSCV 2026)</h4>
           <ul>
             {cyberFindings.map((cf, idx) => (
               <li key={`${idx}-${cf.code}`}>
                 <strong>[{cf.cwe}] {cf.title}</strong>
                 {cf.evidence && <code>{cf.evidence}</code>}
+                {cf.remediation && <p className="cyber-fix">Khắc phục: {cf.remediation}</p>}
               </li>
             ))}
           </ul>

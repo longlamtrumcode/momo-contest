@@ -417,6 +417,7 @@ export async function runAnalysis(request, env = {}) {
     recommendations: [...new Set([
       ...(liveHits.length ? ['Dừng giao dịch ngay lập tức — định danh này đã có hồ sơ bị tố cáo công khai.'] : []),
       ...(listed ? ['Không mở đường link này và không nhập bất kỳ thông tin nào.'] : []),
+      ...cyber.findings.map((cf) => cf.remediation).filter(Boolean),
       ...((newsCalibratedAi || newsIdCautionOffline) ? [
         'Ưu tiên đến trực tiếp bộ phận tiếp dân tại trụ sở cơ quan/phường/xã thay vì gửi ảnh 2 mặt giấy tờ tùy thân cho tài khoản lạ trên mạng xã hội.',
         'Nếu cần xác minh trước khi đi, gọi số điện thoại trực ban công khai của cơ quan địa phương hoặc hỏi tổ trưởng dân phố/cảnh sát khu vực quen biết.',

@@ -172,7 +172,15 @@ export function normalizeAnalysis(payload) {
       .map((item) => ({ indicator: text(item.indicator), source: text(item.source), url: https(item.url), snippet: text(item.snippet), points: percent(item.points) }))
       .filter((item) => item.snippet),
     cyber_findings: objects(data.cyber_findings)
-      .map((item) => ({ code: text(item.code), category: text(item.category), title: text(item.title), severity: text(item.severity) || 'danger', cwe: text(item.cwe), evidence: text(item.evidence) }))
+      .map((item) => ({
+        code: text(item.code),
+        category: text(item.category),
+        title: text(item.title),
+        severity: text(item.severity) || 'danger',
+        cwe: text(item.cwe),
+        evidence: text(item.evidence),
+        remediation: text(item.remediation),
+      }))
       .filter((item) => item.title),
     decoded_payloads: objects(data.decoded_payloads)
       .map((item) => ({ encoded: text(item.encoded), decoded: text(item.decoded) }))
