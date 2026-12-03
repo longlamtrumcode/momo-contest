@@ -5,6 +5,9 @@ import { onRequest as copilotHandler } from '../functions/api/copilot.js';
 import { locate } from '../src/lib/layers.js';
 import { evaluateEntityConsistency, extractIocsAndOsintLinks, isBareLookupQuery, isNoiseOsintUrl } from '../server/osint.js';
 import { inspectCybersecurityThreats } from '../server/cybersec.js';
+import { checkOfflineThreatIntel } from '../server/threatIntel.js';
+import { matchThreatMemory } from '../server/threatMemory.js';
+import { validateReceiptEvidence } from '../server/receiptValidator.js';
 import { runCopilotReply } from '../server/extras/copilot.js';
 
 const postAnalyze = (body, env = {}) => analyzeHandler({
@@ -116,4 +119,42 @@ test('Emergency Copilot (/api/copilot) returns golden-hour playbook offline and 
   );
   assert.equal(aiReply.model_used, 'gemini-test');
   assert.match(aiReply.answer_vi, /90 độ/);
+});
+
+test('Offline Threat Intel catches Levenshtein brand typosquatting & Google Forms/Cloudflare phishing abuse', () => {
+  const res = checkOfflineThreatIntel(
+    ['https://v1etcombank-vn.top/auth', 'https://docs.google.com/forms/d/e/otp-check', 'https://meta-appeal.pages.dev/verify'],
+    'Meta Business yêu cầu nhập mã OTP và mật khẩu ngân hàng để xác minh kháng nghị.',
+  );
+  const types = new Set(res.hits.map((h) => h.type));
+  assert.ok(types.has('BRAND_TYPOSQUAT'));
+  assert.ok(types.has('GOOGLE_LOTS_PHISHING'));
+  assert.ok(types.has('CLOUD_HOSTING_PHISHING'));
+  assert.ok(res.score >= 70);
+  // Official bank domain must NOT trigger typosquat
+  assert.equal(checkOfflineThreatIntel(['https://vietcombank.com.vn/'], 'Tra cứu thông tin').hits.length, 0);
+});
+
+test('Adaptive Threat Memory matches paraphrased 2026 scams offline without PII and avoids benign false positives', () => {
+  const hit = matchThreatMemory('Chi cục Thuế gửi thông báo hộ kinh doanh nợ thuế Nghị định 70, yêu cầu cài eTax Mobile để cập nhật hóa đơn điện tử và quét eKYC.');
+  assert.ok(hit.hit);
+  assert.equal(hit.hit.id, 'TM-2026-02');
+  assert.ok(hit.score >= 50);
+  assert.equal(matchThreatMemory('Tối nay 7 giờ đi ăn phở với nhóm bạn ở gần công viên nhé.').hit, null);
+});
+
+test('Receipt Forensics catches impossible timestamps & contradictory transfer statuses + offline Kill-Chain timeline renders', async () => {
+  const rec = validateReceiptEvidence('Chuyển khoản thành công 2.500.000đ lúc 25:61 nhưng tiền đang treo chờ mở khóa.');
+  assert.ok(rec.score >= 55);
+  assert.ok(rec.findings.length >= 2);
+
+  const apiRes = await postAnalyze({
+    input_type: 'auto',
+    content: 'Chuyển khoản thành công 2.500.000đ lúc 25:61 nhưng tiền đang treo, vui lòng đóng phí mở khóa.',
+  });
+  assert.equal(apiRes.status, 200);
+  const data = await apiRes.json();
+  assert.ok(['high', 'critical'].includes(data.risk_level));
+  assert.ok(data.timeline.length >= 2);
+  assert.ok(data.timeline.some((s) => s.state === 'next'));
 });

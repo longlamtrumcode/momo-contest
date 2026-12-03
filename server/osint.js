@@ -293,15 +293,45 @@ async function queryCheckAdm(indicator, fetchImpl) {
   }
 }
 
+async function queryCheckScamComVn(indicator, fetchImpl) {
+  const qClean = indicator.replace(/\D/g, '');
+  if (qClean.length < 6) return [];
+  const url = `https://checkscam.com.vn/tra-cuu?q=${encodeURIComponent(qClean)}`;
+  try {
+    const res = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const hits = [];
+    const linkRe = /href="((?:https:\/\/checkscam\.com\.vn)?\/ho-so\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi;
+    for (const m of html.matchAll(linkRe)) {
+      const fullUrl = m[1].startsWith('http') ? m[1] : `https://checkscam.com.vn${m[1]}`;
+      const start = Math.max(0, m.index - 200);
+      const ctx = stripTags(html.slice(start, m.index + 600));
+      if (!containsExactIndicator(ctx, qClean)) continue;
+      hits.push({
+        indicator,
+        source: 'CheckScam.com.vn Live',
+        url: fullUrl,
+        snippet: ctx.slice(0, 220),
+        points: 90,
+      });
+      if (hits.length >= 2) break;
+    }
+    return hits;
+  } catch {
+    return [];
+  }
+}
+
 async function queryYahooScamIndex(indicator, fetchImpl) {
   const hits = [];
   const queries = [
-    { q: `site:checkscam.vn "${indicator}"`, src: 'CheckScam.vn Live' },
-    { q: `"${indicator}" ("lừa đảo" OR "checkscam" OR "bóc phốt")`, src: 'Web / Facebook OSINT' },
+    { host: 'vn.search.yahoo.com', q: `site:checkscam.vn "${indicator}"`, src: 'CheckScam.vn Live' },
+    { host: 'search.yahoo.com', q: `"${indicator}" ("lừa đảo" OR "checkscam" OR "bóc phốt")`, src: 'Web / Facebook OSINT' },
   ];
-  for (const { q, src } of queries) {
+  for (const { host, q, src } of queries) {
     try {
-      const res = await fetchImpl(`https://vn.search.yahoo.com/search?p=${encodeURIComponent(q)}`, {
+      const res = await fetchImpl(`https://${host}/search?p=${encodeURIComponent(q)}`, {
         headers: { 'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8' },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -353,8 +383,12 @@ export async function runLiveReputationChecks(iocs, env = {}, fetchImpl = fetch)
 
   const results = await Promise.all(
     candidates.map(async (ind) => {
-      const [adm, web] = await Promise.all([queryCheckAdm(ind, fetchImpl), queryYahooScamIndex(ind, fetchImpl)]);
-      return [...adm, ...web];
+      const [csCom, adm, web] = await Promise.all([
+        queryCheckScamComVn(ind, fetchImpl),
+        queryCheckAdm(ind, fetchImpl),
+        queryYahooScamIndex(ind, fetchImpl),
+      ]);
+      return [...csCom, ...adm, ...web];
     }),
   );
 

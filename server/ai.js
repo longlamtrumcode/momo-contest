@@ -9,6 +9,7 @@ export const DEFAULT_MODEL = "claude-opus-5-5";
 export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
 // Tried in order when the previous model is overloaded (429/5xx). Override with GEMINI_FALLBACK_MODELS=a,b
 const GEMINI_FALLBACKS = ["gemini-flash-lite-latest", "gemini-3-flash-preview"];
+const GEMINI_COOLDOWN_UNTIL = new Map();
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const SCHEMA = {
@@ -303,6 +304,12 @@ async function analyzeWithGemini({
 					.filter(Boolean)
 			: GEMINI_FALLBACKS;
 	const chain = [...new Set([first, ...fallbacks])];
+	const useCooldown = fetchImpl === fetch;
+	const now = Date.now();
+	const activeChain = useCooldown
+		? (chain.filter((m) => (GEMINI_COOLDOWN_UNTIL.get(m) ?? 0) <= now) || [])
+		: chain;
+	const runChain = activeChain.length ? activeChain : chain;
 
 	const parts = [];
 	for (const im of collectImages(image, images)) {
@@ -325,7 +332,7 @@ async function analyzeWithGemini({
 	const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
 	let lastError;
-	for (const model of chain) {
+	for (const model of runChain) {
 		const response = await fetchImpl(
 			`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
 			{
@@ -348,7 +355,10 @@ async function analyzeWithGemini({
 			lastError = new Error(
 				`gemini_http_${response.status}${code ? `_${code}` : ""}`,
 			);
-			if (response.status === 429 || response.status >= 500) continue;
+			if (response.status === 429 || response.status >= 500) {
+				if (useCooldown) GEMINI_COOLDOWN_UNTIL.set(model, Date.now() + 35_000);
+				continue;
+			}
 			throw lastError;
 		}
 		const data = await response.json();

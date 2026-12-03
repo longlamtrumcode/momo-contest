@@ -8,6 +8,10 @@ import { checkLinks, normalizeUrls } from './linkReputation.js';
 import { detectInjection, sanitize } from './guardrail.js';
 import { aiEnabled, analyzeWithAI, DEFAULT_MODEL } from './ai.js';
 import { inspectCybersecurityThreats } from './cybersec.js';
+import { checkOfflineThreatIntel } from './threatIntel.js';
+import { matchThreatMemory } from './threatMemory.js';
+import { validateReceiptEvidence } from './receiptValidator.js';
+import { synthesizeOfflineCase } from './caseSynthesizer.js';
 import {
   evaluateEntityConsistency,
   extractIocsAndOsintLinks,
@@ -133,14 +137,33 @@ export async function runAnalysis(request, env = {}) {
     rules.evidence.push({ quote: cf.evidence, signal: `[${cf.cwe}] ${cf.title}`, points: cf.points });
   }
   const extractedUrls = extractUrls(text);
+  const offlineIntel = checkOfflineThreatIntel(extractedUrls, text);
+  for (const ih of offlineIntel.hits) {
+    rules.evidence.push({ quote: defang(ih.url), signal: ih.detail, points: ih.points });
+  }
+  const receiptCheck = validateReceiptEvidence(text);
+  for (const rf of receiptCheck.findings) {
+    rules.evidence.push(rf);
+  }
+  const memMatch = matchThreatMemory(text);
+  if (memMatch.hit && rules.evidence.length === 0) {
+    rules.evidence.push({
+      quote: memMatch.hit.id,
+      signal: `Khớp ngữ nghĩa Bộ nhớ Miễn dịch (${memMatch.hit.title}, độ tương đồng ${Math.round(memMatch.similarity * 100)}%)`,
+      points: memMatch.score,
+    });
+  }
   const { iocs, osintLinks } = extractIocsAndOsintLinks(text, extractedUrls, rules.qr?.account ?? null);
   const entityCheck = evaluateEntityConsistency(text, iocs);
   for (const ef of entityCheck.findings) {
     rules.evidence.push(ef);
   }
   const cyberDetail = cyber.findings.length ? ` CyberSec: ${cyber.findings.length} cảnh báo.` : '';
+  const intelDetail = offlineIntel.hits.length ? ` OfflineIntel: ${offlineIntel.hits.length}.` : '';
+  const memDetail = memMatch.hit ? ` ThreatMemory: ${memMatch.hit.id} (${memMatch.similarity}).` : '';
+  const receiptDetail = receiptCheck.findings.length ? ` Biên lai: ${receiptCheck.findings.length} bất thường.` : '';
   const entityDetail = entityCheck.warnings.length ? ` Mâu thuẫn chủ thể: ${entityCheck.warnings.length}.` : '';
-  step('Quy tắc + VietQR', `${rules.evidence.length} tín hiệu`, `${rules.qr_checks.length ? `EMVCo TLV/CRC16/BIN: ${rules.qr_checks.filter((c) => c.pass).length}/${rules.qr_checks.length} đạt.` : 'Không có mã QR.'}${cyberDetail}${entityDetail}`, t);
+  step('Quy tắc + VietQR', `${rules.evidence.length} tín hiệu`, `${rules.qr_checks.length ? `EMVCo TLV/CRC16/BIN: ${rules.qr_checks.filter((c) => c.pass).length}/${rules.qr_checks.length} đạt.` : 'Không có mã QR.'}${cyberDetail}${intelDetail}${memDetail}${receiptDetail}${entityDetail}`, t);
 
   const isLookupOnly = !request.images?.length && !request.documents?.length && !qrSource && isBareLookupQuery(text);
   const detectedMode = detectSmartMode({
@@ -164,11 +187,14 @@ export async function runAnalysis(request, env = {}) {
       return { error, ms: Date.now() - since };
     }
   };
-  const toolEvidence = (iocs.length || entityCheck.warnings.length || cyber.findings.length)
+  const toolEvidence = (iocs.length || entityCheck.warnings.length || cyber.findings.length || offlineIntel.hits.length || receiptCheck.findings.length || memMatch.hit)
     ? {
         iocs: iocs.slice(0, 6).map(({ kind, value, status }) => ({ kind, value, status })),
         entity_warnings: entityCheck.warnings,
         cyber_findings: cyber.findings.map(({ code, title, cwe }) => ({ code, title, cwe })),
+        offline_intel: offlineIntel.hits.map(({ type, detail }) => ({ type, detail })),
+        receipt_anomalies: receiptCheck.findings.map((f) => f.signal),
+        threat_memory: memMatch.hit ? { id: memMatch.hit.id, title: memMatch.hit.title, similarity: memMatch.similarity } : null,
       }
     : null;
 
@@ -220,7 +246,7 @@ export async function runAnalysis(request, env = {}) {
     links.matches.length ? Math.max(...links.matches.map((m) => m.points)) : 0,
     liveHits.length ? Math.max(...liveHits.map((h) => h.points)) : 0,
   );
-  const hardScore = Math.min(100, Math.max(rulePoints + linkPoints, cyber.score, entityCheck.score));
+  const hardScore = Math.min(100, Math.max(rulePoints + linkPoints, cyber.score, entityCheck.score, offlineIntel.score, receiptCheck.score, memMatch.score));
 
   let ai = null;
   let aiError = null;
@@ -304,10 +330,20 @@ export async function runAnalysis(request, env = {}) {
 
   const redFlags = [
     ...liveHits.map((h) => `Tiền sử phốt trực tuyến [${h.source} · ${h.indicator}]: ${h.snippet}`),
+    ...offlineIntel.hits.map((ih) => `${ih.detail}`),
+    ...receiptCheck.findings.map((rf) => rf.signal),
     ...entityCheck.warnings,
     ...cyber.findings.map((cf) => `[${cf.cwe}] ${cf.title}: ${cf.evidence}`),
     ...(o?.red_flags ?? []),
   ].slice(0, 6);
+
+  const offlineSynth = synthesizeOfflineCase({
+    ruleIds: [...rules.rule_ids, ...(memMatch.hit?.category ? [memMatch.hit.category] : [])],
+    cyberCount: cyber.findings.length,
+    receiptCount: receiptCheck.findings.length,
+    entityCount: entityCheck.warnings.length,
+    riskScore: score,
+  });
 
   return {
     ...rules,
@@ -315,7 +351,7 @@ export async function runAnalysis(request, env = {}) {
     risk_level: level,
     risk_score: anySignal ? score : ai ? score : null,
     confidence: o?.confidence ?? null,
-    category: o?.scam_type || (liveHits.length ? 'Định danh có tiền sử bị tố cáo lừa đảo' : cyber.findings.length ? 'Cảnh báo An ninh mạng (CSCV 2026 / OWASP)' : ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link'),
+    category: o?.scam_type || (liveHits.length ? 'Định danh có tiền sử bị tố cáo lừa đảo' : cyber.findings.length ? 'Cảnh báo An ninh mạng (CSCV 2026 / OWASP)' : memMatch.hit ? memMatch.hit.title : ai ? 'Phân tích AI + quy tắc' : 'Quy tắc nội dung, VietQR và tra cứu link'),
     headline:
       (liveHits.length && 'Phát hiện tiền sử tố cáo lừa đảo trực tuyến')
       || (listed && 'Đường link nằm trong danh sách cảnh báo')
@@ -325,7 +361,7 @@ export async function runAnalysis(request, env = {}) {
       ? 'Chưa ghi nhận bài tố cáo công khai khớp với mã định danh này. Tuy nhiên kẻ gian thường xuyên mua tài khoản rác mới mở — hãy dán kèm đoạn hội thoại hoặc ảnh chụp để AI phân tích sâu hơn.'
       : rules.summary),
     red_flags: redFlags,
-    timeline: o?.timeline?.length ? o.timeline : rules.timeline,
+    timeline: o?.timeline?.length ? o.timeline : (offlineSynth.timeline.length ? offlineSynth.timeline : rules.timeline),
     evidence,
     breakdown: anySignal ? { rules: rulePoints, osint: osintStatus === 'exact' || osintStatus === 'none' ? linkPoints : null, behavior: ai ? aiScore : null } : null,
     osint: { status: osintStatus, detail: osintDetail },
@@ -335,13 +371,14 @@ export async function runAnalysis(request, env = {}) {
     cyber_findings: cyber.findings,
     decoded_payloads: cyber.decodedPayloads,
     entity_warnings: entityCheck.warnings,
+    threat_memory_hit: memMatch.hit ? { ...memMatch.hit, similarity: memMatch.similarity } : null,
     recommendations: [...new Set([
       ...(liveHits.length ? ['Dừng giao dịch ngay lập tức — định danh này đã có hồ sơ bị tố cáo công khai.'] : []),
       ...(listed ? ['Không mở đường link này và không nhập bất kỳ thông tin nào.'] : []),
       ...(o?.recommendations ?? []),
       ...rules.recommendations,
     ])].slice(0, 7),
-    questions: o?.questions?.length ? o.questions : rules.questions,
+    questions: o?.questions?.length ? o.questions : (offlineSynth.questions.length ? offlineSynth.questions : rules.questions),
     trusted_contact_message: o?.trusted_contact_message || rules.trusted_contact_message,
     image_findings: o?.image_findings ?? [],
     analyzed_text: analyzedText,

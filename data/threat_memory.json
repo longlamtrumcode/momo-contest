@@ -1,0 +1,78 @@
+{
+  "version": "2026-12-03",
+  "description": "Bo nho Mien dich Ngu nghia (Adaptive Threat Memory) - 100% an danh PII, bao phu cac nhom thu doan lua dao Viet Nam 2025-2026.",
+  "signatures": [
+    {
+      "id": "TM-2026-01",
+      "category": "wrong-transfer",
+      "title": "Chuyển nhầm tiền kèm lý do VNeID ép hoàn sang tài khoản thứ 3",
+      "pattern_phrases": ["chuyen nham", "tai khoan thu 3", "chuyen hoan", "chua cap nhat vneid", "tai khoan bi khoa"],
+      "sample_pattern": "Toi vua chuyen nham tien vao tai khoan ban nhung tai khoan cu bi khoa do chua lien ket VNeID, vui long chuyen hoan giup sang tai khoan thu 3.",
+      "source": "Bộ Công an 2026"
+    },
+    {
+      "id": "TM-2026-02",
+      "category": "vneid-etax-2026",
+      "title": "Giả danh cán bộ Thuế / cài eTax Mobile (Nghị định 70)",
+      "pattern_phrases": ["can bo thue", "chi cuc thue", "etax mobile", "hoa don dien tu", "nghi dinh 70"],
+      "sample_pattern": "Chi cuc Thue thong bao ho kinh doanh no thue theo Nghi dinh 70, yeu cau tai app eTax Mobile qua link ngoai de cap nhat hoa don dien tu va xac thuc eKYC.",
+      "source": "Tổng cục Thuế / Bộ Công an 2026"
+    },
+    {
+      "id": "TM-2026-03",
+      "category": "vneid-etax-2026",
+      "title": "Giả mạo cập nhật VNeID / sáp nhập hành chính dụ bật Quyền Trợ năng",
+      "pattern_phrases": ["cap nhat vneid", "dinh danh tre em", "sap nhap", "hoc ba dien tu", "quyen tro nang"],
+      "sample_pattern": "Cong an phuong thong bao sap nhap don vi hanh chinh va dinh danh cho tre nho, vui long bam link cap nhat VNeID va bat quyen tro nang.",
+      "source": "Bộ Công an 2026"
+    },
+    {
+      "id": "TM-2026-04",
+      "category": "deepfake-call",
+      "title": "Cuộc gọi Video / Giọng nói Deepfake vay tiền hoặc chạy án khẩn cấp",
+      "pattern_phrases": ["video call", "mat mo", "vay tien gap", "chay an", "khong duoc noi"],
+      "sample_pattern": "Anh dang can vay tien gap qua video call, hinh anh hoi mo giat vi mang yeu, chuyen ngay vao tai khoan nguoi quen nay giup anh.",
+      "source": "Cảnh báo Deepfake 2026"
+    },
+    {
+      "id": "TM-2026-05",
+      "category": "task-job",
+      "title": "Tuyển CTV chốt đơn ảo, báo lỗi cú pháp / nhiệm vụ kép ép nạp bù",
+      "pattern_phrases": ["loi cu phap", "nhiem vu kep", "chot don ao", "viec nhe luong cao", "nap them de rut"],
+      "sample_pattern": "Tuyen cong tac vien chot don ao hoa hong cao. He thong bao sai thao tac loi cu phap nhiem vu kep, vui long nap them tien bu lenh moi rut duoc goc lan lai.",
+      "source": "Cục ATTT"
+    },
+    {
+      "id": "TM-2026-06",
+      "category": "romance-crypto",
+      "title": "Thao túng tình cảm trực tuyến rủ đầu tư sàn Crypto / Ngoại hối giả",
+      "pattern_phrases": ["xay dung tuong lai", "chuyen gia keo lenh", "san ngoai hoi", "dong thue tncn", "nap usdt"],
+      "sample_pattern": "Anh yeu em muon hai dua cung dau tu san crypto ngoai hoi co chuyen gia keo lenh bao loi 100% de xay dung tuong lai chung, muon rut lai thi dong thue tncn truoc.",
+      "source": "Bộ Công an 2025-2026"
+    },
+    {
+      "id": "TM-2026-07",
+      "category": "booking-accountant",
+      "title": "Bẫy đặt phòng báo sai nội dung hoặc đẩy sang Facebook cá nhân Kế toán trưởng hoàn tiền",
+      "pattern_phrases": ["bo phan ke toan", "ke toan truong", "tiep nhan hoan tien", "chuyen sai noi dung", "chua ghim duoc phong"],
+      "sample_pattern": "Trang khach san thong bao da bao len bo phan ke toan tiep nhan hoan tien boi thuong, yeu cau khach lien he rieng qua tai khoan ca nhan ke toan truong de nhan lai tien.",
+      "source": "Cảnh báo lừa đảo du lịch 2026"
+    },
+    {
+      "id": "TM-2026-08",
+      "category": "offplatform-cod",
+      "title": "Giao dịch ngoài sàn TMĐT sửa giá COD mập mờ & tặng quà miễn phí đòi phí vận chuyển trước",
+      "pattern_phrases": ["sua gia don tren app", "ca nhan tao don", "khong phai qua san", "chuyen truoc phi van chuyen", "phi long kiem dich"],
+      "sample_pattern": "Nguoi ban tao don ca nhan ngoai san thuong mai dien tu vien co chu shop tu sua gia don tren app duoc, hoac tang thu cung mien phi nhung bat chuyen khoan truoc phi van chuyen.",
+      "source": "Cảnh báo mua bán trực tuyến 2026"
+    },
+    {
+      "id": "TM-2026-09",
+      "category": "advance-fee",
+      "title": "Lừa đảo lần 2: Giả danh Luật sư / Cục An ninh mạng thu hồi tiền bị lừa đòi phí hồ sơ",
+      "pattern_phrases": ["lay lai tien bi lua", "ho tro thu hoi von", "phi ho so giai ngan", "cam ket lay lai 100%"],
+      "sample_pattern": "Van phong luat su hoac cuc an ninh mang gia mao cam ket ho tro thu hoi tien bi lua 100% nhung ep dong phi ho so xac minh truoc.",
+      "source": "Bộ Công an"
+    }
+  ]
+}
